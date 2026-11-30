@@ -1,0 +1,66 @@
+[
+  {
+    "file": "genuine_en_enrol.wav",
+    "title": "English · genuine speaker (enrolment clip)",
+    "truth": "genuine",
+    "enrol": true,
+    "description": "11.9 s, four genuine utterances of ASVspoof speaker LA_0035",
+    "source": "ASVspoof 2019 LA eval (ODC-By / VCTK CC BY 4.0)"
+  },
+  {
+    "file": "genuine_en_call.wav",
+    "title": "English · the same speaker, genuine",
+    "truth": "genuine",
+    "enrol": false,
+    "description": "11.1 s, other genuine utterances of speaker LA_0035",
+    "source": "ASVspoof 2019 LA eval"
+  },
+  {
+    "file": "clone_en_call.wav",
+    "title": "English · CLONE of that speaker",
+    "truth": "synthetic (voice clone)",
+    "enrol": false,
+    "description": "9.9 s, spoofed utterances of speaker LA_0035 (attacks A13, A14, A18)",
+    "source": "ASVspoof 2019 LA eval"
+  },
+  {
+    "file": "genuine_hi.wav",
+    "title": "Hindi · genuine read speech",
+    "truth": "genuine",
+    "enrol": true,
+    "description": "9.0 s, FLEURS test recording (female)",
+    "source": "FLEURS (CC BY 4.0)"
+  },
+  {
+    "file": "genuine_mr.wav",
+    "title": "Marathi · genuine read speech",
+    "truth": "genuine",
+    "enrol": true,
+    "description": "9.0 s, FLEURS test recording (male)",
+    "source": "FLEURS (CC BY 4.0)"
+  },
+  {
+    "file": "synthetic_hi_scam.wav",
+    "title": "Hindi · synthetic 'accident' scam call",
+    "truth": "synthetic (TTS, built-in voice)",
+    "enrol": false,
+    "description": "12.2 s, Kokoro-82M voice hm_omega; asks for money / OTP urgently",
+    "source": "generated with Kokoro-82M (Apache 2.0)"
+  },
+  {
+    "file": "synthetic_en_scam.wav",
+    "title": "English · synthetic 'bank OTP' scam call",
+    "truth": "synthetic (TTS, built-in voice)",
+    "enrol": false,
+    "description": "10.7 s, Kokoro-82M voice af_heart; asks for money / OTP urgently",
+    "source": "generated with Kokoro-82M (Apache 2.0)"
+  },
+  {
+    "file": "synthetic_mr_scam.wav",
+    "title": "Marathi · synthetic 'accident' scam call",
+    "truth": "synthetic (TTS, built-in voice)",
+    "enrol": false,
+    "description": "11.8 s, Piper mr_IN voice; asks for money urgently",
+    "source": "generated with Piper mr_IN-google (OpenSLR 64, CC BY-SA 4.0)"
+  }
+]

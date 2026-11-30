@@ -1,0 +1,62 @@
+// VaaniKavach gRPC interface (prototype).
+// Regenerate the Python stubs with:
+//   python -m grpc_tools.protoc -I proto --python_out=vaanikavach/grpc_gen --grpc_python_out=vaanikavach/grpc_gen proto/vaanikavach.proto
+syntax = "proto3";
+
+package vaanikavach.v1;
+
+service VoiceIntegrity {
+  // Score one recording (voice note or recorded call).
+  rpc Analyze (AnalyzeRequest) returns (AnalyzeReply);
+  // Live scoring: send PCM chunks, receive one event per analysis window and a final decision.
+  rpc StreamAnalyze (stream AudioChunk) returns (stream RiskEvent);
+}
+
+message AnalyzeRequest {
+  bytes audio = 1;        // any container ffmpeg / libsndfile can decode
+  string channel = 2;     // "as_is" or a codec to simulate first, e.g. "amr_nb"
+  string number = 3;      // "unknown" (default) or "known"
+  string mode = 4;        // "consumer" (default) or "enterprise"
+  bool use_asr = 5;       // run keyword spotting
+  float medium = 6;       // tier thresholds; 0 = default (40 / 70)
+  float high = 7;
+}
+
+message WindowScore {
+  float start_s = 1;
+  bool scored = 2;        // false when the window has too little speech
+  float risk = 3;         // 0-100
+  float smoothed_risk = 4;
+  float spectral = 5;     // branch scores, 0-1
+  float prosody = 6;
+}
+
+message Decision {
+  float audio_risk = 1;
+  float risk = 2;
+  string tier = 3;        // low | medium | high
+  string action = 4;
+  bool pre_transaction_warning = 5;
+  repeated string reasons = 6;
+}
+
+message KeywordList { repeated string entries = 1; }
+
+message AnalyzeReply {
+  repeated WindowScore windows = 1;
+  Decision decision = 2;
+  map<string, KeywordList> keywords = 3;   // category -> matched lexicon entries
+  float duration_s = 4;
+}
+
+message AudioChunk {
+  bytes pcm16 = 1;        // mono, 16 kHz, little-endian 16-bit
+  string number = 2;      // optional, read from the first chunk
+  string mode = 3;        // optional, read from the first chunk
+}
+
+message RiskEvent {
+  WindowScore window = 1;
+  Decision decision = 2;
+  bool final = 3;         // true on the last event of the stream
+}
