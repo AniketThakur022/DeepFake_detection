@@ -8,7 +8,7 @@ VaaniKavach is a voice-integrity layer for calls and voice notes. It asks two qu
 |---|---|
 | [`docs/SOLUTION_BRIEF.md`](docs/SOLUTION_BRIEF.md) | Why this problem, what exists today, what is new in our design, tech stack, overview, and the prototype's measured results |
 | [`prototype/`](prototype/README.md) | The working prototype: detection core, keyword spotting (Hindi / Marathi / English), handshake protocol, REST + WebSocket API, demo web UI, tests, training and evaluation scripts |
-| [`reports/`](reports/) | The deep research report (facts and figures, current technologies, prior-art check), every figure with its source and verification status |
+| [`reports/`](reports/) | The deep research report (facts and figures, current technologies, prior-art check), every figure with its source and verification status. It was written before the prototype existed, so it speaks of targets; the measured results are in the brief |
 | [`research_notes/`](research_notes/) | The raw research notes behind the report |
 | [`idea-submission/`](idea-submission/) | The idea-submission deck (PPTX, PDF) and report (DOCX, PDF) |
 

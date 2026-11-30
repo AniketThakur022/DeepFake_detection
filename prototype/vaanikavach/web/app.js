@@ -68,7 +68,7 @@ function drawTimeline() {
 function showEvidence(summary, last, matches) {
   const rows = [];
   if (summary) rows.push(["Audio", `${summary.duration_s} s, ${summary.scored_windows}/${summary.windows} windows scored`]);
-  if (last) rows.push(["Spectral branch", last.spectral], ["Prosody branch", last.prosody]);
+  if (last) rows.push(["Latest window", `spectral ${last.spectral} · prosody ${last.prosody} (0–1, higher = more synthetic)`]);
   if (summary && summary.per_window_ms) rows.push(["Compute / window", Object.entries(summary.per_window_ms).map(([k, v]) => `${k} ${v} ms`).join(", ")]);
   if (matches && matches.length) rows.push(["Voice vs contacts", matches.map((m) => `${m.contact} ${m.similarity}${m.match ? " ✓" : ""}`).join(", ")]);
   $("evidence").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");

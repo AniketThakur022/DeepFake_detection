@@ -86,6 +86,26 @@ def main() -> None:
                   v["speaker_verification_eer_pct"], v["threshold_cosine"], v["clones_accepted_as_the_speaker_pct"],
                   f"{v['median_cosine']['target']} / {v['median_cosine']['clone']} / {v['median_cosine']['impostor']}"]
                  for c, v in m["speaker_branch_asvspoof_eval"].items()]), ""]
+    L += ["### Do the voice match and the detector cover each other? (cloned windows of enrolled speakers)", "",
+          table(["Channel", "Voice match fires %", "Detector ≥ medium %", "Either layer %", "Missed by both %",
+                 "Voice match among clones the detector missed %", "Other genuine speaker matches a contact %"],
+                [[c, v["layer_coverage_on_clones_pct"]["voice_match_fires"], v["layer_coverage_on_clones_pct"]["detector_medium_or_higher"],
+                  v["layer_coverage_on_clones_pct"]["either_layer (medium)"], v["layer_coverage_on_clones_pct"]["missed_by_both (medium)"],
+                  v["layer_coverage_on_clones_pct"]["voice_match_fires_among_clones_the_detector_missed (medium)"],
+                  v["false_trigger_pct"]["other_genuine_speaker_matches_a_contact"]]
+                 for c, v in m["speaker_branch_asvspoof_eval"].items()]), "",
+          "\"Voice match fires\" means the handshake would be triggered; the handshake itself is not simulated here. "
+          "All figures are for single 2-second windows.", ""]
+    x = m["speaker_branch_clean_enrolment_phone_call"]
+    L += ["### Realistic case: contact enrolled from clean audio, caller heard through a phone codec", "",
+          table(["Speakers", "Target / impostor / clone trials", "Speaker-verification EER %", "Cosine threshold", "Median cosine (target / clone / impostor)",
+                 "Voice match fires on clones %", "Detector ≥ medium %", "Either layer %", "Missed by both %",
+                 "Voice match among clones the detector missed %", "Other genuine speaker matches a contact %"],
+                [[x["enrolled_speakers"], f"{x['target_trials']} / {x['impostor_trials']} / {x['clone_trials']}", x["speaker_verification_eer_pct"],
+                  x["threshold_cosine"], f"{x['median_cosine']['target']} / {x['median_cosine']['clone']} / {x['median_cosine']['impostor']}",
+                  x["voice_match_fires_on_clones_pct"], x["detector_medium_or_higher_pct"], x["either_layer_pct"], x["missed_by_both_pct"],
+                  x["voice_match_among_clones_the_detector_missed_pct"], x["other_genuine_speaker_matches_a_contact_pct"]]]), "",
+          "The app uses this cross-condition threshold for the voice-match trigger.", ""]
     eb = MODEL_DIR / "edge_benchmark.json"
     if eb.exists():
         e = json.loads(eb.read_text())

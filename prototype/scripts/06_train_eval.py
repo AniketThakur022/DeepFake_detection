@@ -259,7 +259,8 @@ def main() -> None:
     for cond, cm in (("clean", clean), ("phone", phone)):
         m = asv & cm
         emb, spk, lab = d["spk"][m].astype(np.float32), d["speaker"][m], y[m]
-        target, impostor, clone = [], [], []
+        gidx = np.where(m)[0]
+        target, impostor, clone, clone_gi = [], [], [], []
         enrolled = {}
         for s_id in sorted(set(spk)):
             bona = np.where((spk == s_id) & (lab == 0))[0]
@@ -277,6 +278,7 @@ def main() -> None:
                     impostor.append(sims[i])
                 elif spk[i] == s_id:
                     clone.append(sims[i])
+                    clone_gi.append(gidx[i])
         target, impostor, clone = map(np.array, (target, impostor, clone))
         sc = np.r_[impostor, target]
         yy = np.r_[np.ones(len(impostor)), np.zeros(len(target))]   # "spoof" role = impostor, score = -similarity
@@ -288,7 +290,57 @@ def main() -> None:
                          "clones_accepted_as_the_speaker_pct": round(100 * float((clone >= thr_sim).mean()), 1),
                          "median_cosine": {"target": round(float(np.median(target)), 3), "clone": round(float(np.median(clone)), 3),
                                            "impostor": round(float(np.median(impostor)), 3)}}
+        # Do the two layers cover each other? For every cloned window: did the voice match fire (which would
+        # trigger the handshake), and did the audio detector reach the medium / high tier?
+        match, cl_risk = clone >= thr_sim, risk(s_fus[np.array(clone_gi)])
+        pct = lambda v: round(100 * float(np.mean(v)), 1)  # noqa: E731
+        spk_res[cond]["layer_coverage_on_clones_pct"] = {
+            "voice_match_fires": pct(match), "detector_medium_or_higher": pct(cl_risk >= 40),
+            "either_layer (medium)": pct(match | (cl_risk >= 40)), "missed_by_both (medium)": pct(~match & (cl_risk < 40)),
+            "detector_high": pct(cl_risk >= 70), "either_layer (high)": pct(match | (cl_risk >= 70)),
+            "voice_match_fires_among_clones_the_detector_missed (medium)": pct(match[cl_risk < 40]) if (cl_risk < 40).any() else None,
+            "clones_the_detector_missed (medium), count": int((cl_risk < 40).sum())}
+        # the same question for genuine speech of the enrolled speaker and of other speakers (false triggers)
+        spk_res[cond]["false_trigger_pct"] = {"other_genuine_speaker_matches_a_contact": pct(impostor >= thr_sim),
+                                              "enrolled_speaker_not_recognised": pct(target < thr_sim)}
     R["speaker_branch_asvspoof_eval"] = spk_res
+
+    # Cross-condition: the contact is enrolled from CLEAN audio (3 windows) and the caller is heard through a
+    # phone codec. This is the realistic case for the voice-match trigger.
+    key = lambda i: d["clip_id"][i]  # noqa: E731
+    ci, pi = np.where(asv & clean)[0], np.where(asv & phone)[0]
+    c_emb = {key(i): d["spk"][i].astype(np.float32) for i in ci}
+    enrolled = {}
+    for s_id in sorted(set(d["speaker"][ci])):
+        bona = [i for i in ci if d["speaker"][i] == s_id and y[i] == 0]
+        if len(bona) >= 5:
+            v = np.mean([c_emb[key(i)] for i in bona[:3]], axis=0)
+            enrolled[s_id] = (v / np.linalg.norm(v), {key(i) for i in bona[:3]})
+    tgt, imp, cln, cln_gi = [], [], [], []
+    for s_id, (v, used) in enrolled.items():
+        for i in pi:
+            if key(i) in used:
+                continue
+            sim = float(d["spk"][i].astype(np.float32) @ v)
+            if y[i] == 0 and d["speaker"][i] == s_id:
+                tgt.append(sim)
+            elif y[i] == 0:
+                imp.append(sim)
+            elif d["speaker"][i] == s_id:
+                cln.append(sim)
+                cln_gi.append(i)
+    tgt, imp, cln = map(np.array, (tgt, imp, cln))
+    e_x, thr_x = eer(-np.r_[imp, tgt], np.r_[np.ones(len(imp)), np.zeros(len(tgt))])
+    thr_x = -thr_x
+    mx, rx = cln >= thr_x, risk(s_fus[np.array(cln_gi)])
+    R["speaker_branch_clean_enrolment_phone_call"] = {
+        "enrolled_speakers": len(enrolled), "target_trials": int(len(tgt)), "impostor_trials": int(len(imp)), "clone_trials": int(len(cln)),
+        "speaker_verification_eer_pct": round(100 * e_x, 2), "threshold_cosine": round(float(thr_x), 3),
+        "median_cosine": {"target": round(float(np.median(tgt)), 3), "clone": round(float(np.median(cln)), 3), "impostor": round(float(np.median(imp)), 3)},
+        "voice_match_fires_on_clones_pct": pct(mx), "detector_medium_or_higher_pct": pct(rx >= 40),
+        "either_layer_pct": pct(mx | (rx >= 40)), "missed_by_both_pct": pct(~mx & (rx < 40)),
+        "voice_match_among_clones_the_detector_missed_pct": pct(mx[rx < 40]) if (rx < 40).any() else None,
+        "other_genuine_speaker_matches_a_contact_pct": pct(imp >= thr_x)}
 
     # ------------------------------------------------------------ save artefacts
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
@@ -299,7 +351,7 @@ def main() -> None:
         "prosody_model": pros, "prosody_features": PROSODY_FEATURES,
         "fusion_coef": fus.coef_[0].astype(np.float32), "fusion_bias": float(fus.intercept_[0]),
         "spec_cal_coef": float(cal_spec.coef_[0][0]), "spec_cal_bias": float(cal_spec.intercept_[0]),
-        "speaker_threshold_cosine": spk_res["phone"]["threshold_cosine"],
+        "speaker_threshold_cosine": R["speaker_branch_clean_enrolment_phone_call"]["threshold_cosine"],
     }
     joblib.dump(bundle, MODEL_DIR / "detector.joblib", compress=3)
     R["meta"] = {"created": time.strftime("%Y-%m-%d %H:%M:%S"), "python": platform.python_version(),

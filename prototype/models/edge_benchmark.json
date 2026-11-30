@@ -1,0 +1,28 @@
+{
+  "machine": {
+    "cpu": "x86_64",
+    "cores": 4,
+    "model_name": "Intel(R) Xeon(R) Processor @ 2.30GHz"
+  },
+  "kept_transformer_layers": 9,
+  "selected_layer": 7,
+  "size_mb": {
+    "fp32": 405,
+    "int8": 140
+  },
+  "latency_ms_per_2s_window": {
+    "pytorch_fp32_1thread": 403.4,
+    "onnx_fp32_1thread": 251.9,
+    "onnx_int8_1thread": 149.7,
+    "pytorch_fp32_4thread": 111.9,
+    "onnx_fp32_4thread": 78.5,
+    "onnx_int8_4thread": 58.5
+  },
+  "agreement_on_test_windows": {
+    "n": 585,
+    "eer_pct_fp32": 6.32,
+    "eer_pct_int8": 6.67,
+    "score_correlation": 0.9977,
+    "decisions_changed_pct_at_0": 1.2
+  }
+}

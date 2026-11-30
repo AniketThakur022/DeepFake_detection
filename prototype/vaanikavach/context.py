@@ -203,11 +203,13 @@ class Policy:
     """Client-configurable thresholds and weights (risk points on the 0-100 scale)."""
     medium: float = DEFAULT_THRESHOLDS["medium"]
     high: float = DEFAULT_THRESHOLDS["high"]
-    money_or_otp: float = 15.0
+    money: float = 15.0
+    otp: float = 20.0                           # nobody legitimate needs your OTP read out on a call
     urgency: float = 8.0
     secrecy: float = 8.0
     authority: float = 5.0
     voice_match_unknown_number: float = 15.0    # sounds like a protected contact, but not from their number
+    unverified_floor: float = 55.0              # contact's phone is idle and silent: at least "medium"
     mode: str = "consumer"                      # or "enterprise"
 
 
@@ -245,24 +247,24 @@ def decide(audio_risk: float, keywords: dict[str, list[str]], policy: Policy | N
     p = policy or Policy()
     risk, reasons = float(audio_risk), [f"audio forensics score {audio_risk:.0f}/100"]
     asks_money = bool(keywords.get("money") or keywords.get("otp"))
-    if asks_money:
-        risk += p.money_or_otp
-        reasons.append("money or OTP is being requested")
-    for cat, pts in (("urgency", p.urgency), ("secrecy", p.secrecy), ("authority", p.authority)):
+    for cat, pts, why in (("money", p.money, "money is being requested"), ("otp", p.otp, "an OTP, PIN or password is being requested"),
+                          ("urgency", p.urgency, "urgency language detected"), ("secrecy", p.secrecy, "secrecy language detected"),
+                          ("authority", p.authority, "authority language detected")):
         if keywords.get(cat):
             risk += pts
-            reasons.append(f"{cat} language detected")
+            reasons.append(why)
     if voice_match and unknown_number:
         risk += p.voice_match_unknown_number
         reasons.append(f"voice resembles protected contact '{voice_match}' but the number is not theirs")
 
+    who = f"'{voice_match}'" if voice_match else "the contact"
     if handshake_verdict in ("denied", "invalid"):
         risk = 100.0
-        reasons.append("the contact's own phone denied this call" if handshake_verdict == "denied"
-                       else "the verification reply failed its signature check")
+        reasons.append(f"{who} says this is not them (answer from their own phone)" if handshake_verdict == "denied"
+                       else "the verification reply failed its signature check: possible attack on the check itself")
     elif handshake_verdict == "not_this_device":
-        risk = max(risk, 75.0)
-        reasons.append("the contact's phone is idle and the contact has not confirmed")
+        risk = max(risk, p.unverified_floor)
+        reasons.append(f"the phone of {who} is idle and they have not confirmed yet: caller unverified")
     elif handshake_verdict == "confirmed":
         risk = min(risk, 20.0)
         reasons.append("identity confirmed by the contact's own phone")

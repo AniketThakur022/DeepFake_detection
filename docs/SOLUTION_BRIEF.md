@@ -1,6 +1,5 @@
 # VaaniKavach: solution brief for SIH26104
 
-> **Draft.** Sections 4.2, 5 and 8 are waiting for the prototype's measured results.
 
 **Problem statement:** SIH26104, "AI-Powered Real-Time Detection and Prevention of Voice Cloning Impersonation Attacks" (AICTE Cyber Security Cell). **Team:** Ground Truth (INC-0124).
 
@@ -32,7 +31,7 @@ Three reasons follow *(inferred)*. The harm is real and personal, and it lands o
 | **Synthetic-speech detectors** (self-supervised front-ends such as wav2vec 2.0 / XLS-R with AASIST-style back-ends) | Whether the audio looks machine-made | The best ASVspoof 5 system reaches 2.59% EER on that benchmark, yet top systems exceed 10% on other datasets ([ASVspoof 5 analysis](https://arxiv.org/html/2601.03944)). The best open-source model averages 13.84% EER over 14 datasets ([Speech DF Arena](https://arxiv.org/html/2509.02859v1)). English-trained AASIST scores 33–93% EER on Indian languages ([IndicSynth, ACL 2025](https://aclanthology.org/2025.acl-long.1070.pdf)). Clips under 3 s score 9.75% against 2.71% for clips over 6 s in one study ([Fake-Mamba](https://arxiv.org/html/2508.09294v1)). |
 | **Commercial detectors** (Pindrop, Reality Defender, Resemble, Hiya, DetectifAI and others) | Same question, as a service | None of the product pages we checked names an Indian language or publishes per-language accuracy (see the idea report, Table 1). |
 | **Number and caller-ID controls** (CNAP caller-name display, the 1600 number series for banks, DoT's Financial Fraud Risk Indicator, blocking of spoofed international calls, operator spam labels) | The number, the SIM registrant, or the institution | A scammer with a fresh SIM and a cloned voice passes all of them *(inferred from how each works)*. |
-| **Out-of-band call verification** | Whether a known party's device or app is really on the call | Google's fake call detection asks the contact's real phone, but only when the call appears to come from that contact, and both phones need Phone by Google with RCS ([Google, 2 Jun 2026](https://blog.google/security/android-fake-call-detection/)). Bank versions cover the bank's own calls ([Android Help](https://support.google.com/android/answer/17080867); [Monzo, 2023](https://monzo.com/blog/2023/09/06/making-it-clear-when-were-on-a-call-with-you/)). |
+| **Out-of-band call verification** | Whether a known party's device or app is really on the call | Google's fake call detection asks the contact's real phone when a call claims to be from that contact, and both phones need Phone by Google with RCS ([Google, 2 Jun 2026](https://blog.google/security/android-fake-call-detection/)). Its description does not cover calls from numbers outside your contacts *(inferred)*. Bank versions cover the bank's own calls ([Android Help](https://support.google.com/android/answer/17080867); [Monzo, 2023](https://monzo.com/blog/2023/09/06/making-it-clear-when-were-on-a-call-with-you/)). |
 | **Challenge–response and safe words** | Whether the caller can do something a clone cannot | Research only for automated challenges ([PITCH](https://arxiv.org/abs/2402.18085)); safe words are manual and need the family to have agreed one. |
 | **Watermarks on AI audio** | Whether a cooperating generator marked the audio | Scammers do not use cooperating generators, and the marks do not survive phone codecs (research report, section 2). |
 | **Platform limit** | – | A third-party Android app cannot capture call audio: the voice-call audio source "is reserved for use by system components" ([Android docs](https://developer.android.com/reference/android/media/MediaRecorder.AudioSource)). |
@@ -45,12 +44,12 @@ We checked five candidate ideas against papers, patents and products worldwide (
 
 ### 4.1 Pehchaan Handshake: the voice nominates whom to ask
 
-**What already exists.** Asking a contact's own phone "are you really calling?" is not new. Google shipped it on 2 June 2026 for calls that appear to come from a saved contact ([Google](https://blog.google/security/android-fake-call-detection/)), and a patent with 2013 priority describes it ([US 11,005,989](https://patents.google.com/patent/US11005989B1/en)). Storing contacts' voiceprints and noticing "voice matches, number does not" is in a 2014 ZTE patent, which reads it as harmless: "XXX is using a new number" ([US 9,906,642](https://patents.google.com/patent/US9906642B2/en)).
+**What already exists.** Asking a contact's own phone "are you really calling?" is not new. Google shipped it on 2 June 2026 for calls that claim to come from one of your contacts ([Google](https://blog.google/security/android-fake-call-detection/)), and a patent with 2013 priority describes it ([US 11,005,989](https://patents.google.com/patent/US11005989B1/en)). Storing contacts' voiceprints and noticing "voice matches, number does not" is in a 2014 ZTE patent, which reads it as harmless: "XXX is using a new number" ([US 9,906,642](https://patents.google.com/patent/US9906642B2/en)).
 
 **What we add.** We join the two and reverse the reading. The Indian scam script is a call from an *unknown* number in a familiar voice, where caller-ID checks have nothing to check. In VaaniKavach the caller's voice itself nominates the person to ask:
 
 1. The user enrols protected contacts (family) once. Only a voiceprint vector is stored, and the two phones exchange public keys.
-2. A caller on an unknown number sounds like a protected contact (speaker match above threshold). A good clone is built to match, so the better the clone, the more reliably this trigger fires.
+2. A caller on an unknown number sounds like a protected contact (speaker match above threshold). A good clone is built to match, so the better the clone, the more reliably this trigger should fire *(inferred)*; in our test it fired on 61% of cloned windows and on 74% of the clones the detector missed *(measured, section 5)*.
 3. The user's phone sends that contact's phone a signed, single-use question. The contact's phone answers automatically from its call state and, where needed, with a one-tap "It's me / Not me".
 4. "Not me" is a verdict that does not depend on how the audio sounds. The user sees "Hang up. Maa's phone says this is not her."
 
@@ -62,8 +61,7 @@ We checked five candidate ideas against papers, patents and products worldwide (
 
 Image forensics uses "compress it again and see what changes". We tested the audio version: each 2-second window is pushed once more through a low-bit-rate AMR-NB codec, and the detector sees both versions. We found no published work that uses this difference as an explicit detection feature; the nearest paper (PCL-NET, October 2026) trains the difference away ([arXiv 2610.07216](https://arxiv.org/abs/2610.07216)).
 
-<!-- CODEC_TWIN_RESULT -->
-_Pending: this part is filled in when the evaluation run finishes._
+**Result *(measured)*: not shown to help.** A detector that sees only the difference between the two versions reaches 13.1% EER on the pooled test windows (chance is 50%), so the re-compression difference does carry information. But adding it to the normal detector changed the pooled test EER from 6.95% to 6.88%, a gain of 0.10 percentage points with a 95% bootstrap interval of −0.31 to +0.51: no significant improvement. Simply concatenating the two embeddings made things worse (−0.87 points). It helped on the unseen-language test (12.3% → 8.9% clean) and not elsewhere. We report it as an open experiment, not as a working feature. (2,473 training and 2,950 test windows; `prototype/models/eval_report.md`, section 7.)
 
 ### 4.3 Measured evidence on Indian languages over phone codecs
 
@@ -83,12 +81,21 @@ We do not claim to be first with the presence check, with challenge–response, 
 | Caller impersonates an official or a bank (not an enrolled contact) | Partly (1600 series) | Does not apply | Probability only | Detector + money/OTP/urgency cues + pre-transaction warning |
 | Relative's real phone is in the attacker's hands | Passes | Passes | Probability only | Detector only (handshake fails here, and we say so) |
 
-*(The table is our reading of how each mechanism works, not a measured comparison.)*
+*(The table is our reading of how each mechanism works, not a measured comparison. The VaaniKavach column describes the design; the prototype demonstrates it with simulated phones.)*
 
 Each layer covers the other's weak spot. A perfect clone beats the detector but triggers the handshake. A poor clone may not match the voiceprint but is the easiest case for the detector. If the relative's phone is offline, the context cues and the advice "hang up and call back" still apply.
 
-<!-- MEASURED_SUPPORT -->
-_Pending: this part is filled in when the evaluation run finishes._
+**Measured support for "the layers cover each other"** (cloned voices of 67 speakers in ASVspoof 2019 eval, single 2-second windows, contact enrolled from clean audio and caller heard through a random phone codec):
+
+| On 1,300 cloned windows | Share |
+|---|---|
+| Audio detector reaches medium risk or higher | 83.1% |
+| Voice match fires (the handshake would be triggered) | 61.1% |
+| **Either layer** | **95.6%** |
+| Missed by both | 4.4% |
+| Voice match fires among the clones the detector missed | 74.1% |
+
+The clones that fool the detector are mostly the ones that sound most like the real person, which is exactly what triggers the handshake. Two cautions: these are 2019-era English research clones, and 6.5% of *other genuine speakers* also match a contact on a single 2-second window, so the trigger must only ever ask a question, never accuse.
 
 ## 6. Solution overview
 
@@ -116,12 +123,56 @@ _Pending: this part is filled in when the evaluation run finishes._
 |---|---|---|
 | Detection models | Python 3.12, PyTorch 2.15 (CPU), Hugging Face Transformers (XLS-R 300M, first 9 layers, frozen), scikit-learn heads, Praat via parselmouth, SpeechBrain ECAPA-TDNN | Fine-tuned XLS-R + AASIST back-end; consented Indian voice-clone data (IndicF5); GPU training |
 | Phone-channel simulation | sox (AMR-NB 12.2 / 4.75 kbit/s), ffmpeg (G.711 A/µ-law, GSM-FR, G.726, Opus, Speex), packet loss, noise, reverb | AMR-WB / EVS (VoLTE), recorded real calls |
-| Keyword spotting | faster-whisper "small" (CPU, int8) + Hindi / Marathi / English / romanised lexicon | Small on-device keyword model |
+| Keyword spotting | Vakyansh wav2vec2 CTC models (Hindi, Marathi), faster-whisper "small" (English, language ID), lexicon with sound-alike matching | Small on-device keyword model; more languages |
 | Verification | Pehchaan Handshake protocol in Python: Ed25519 signatures (`cryptography`), nonce + timestamp, simulated devices | Phone-to-phone over a push service; Android call-state integration; QR pairing |
 | API | FastAPI: REST + WebSocket streaming with OpenAPI docs; gRPC service (unary + bidirectional streaming); small Python SDK | SIP media fork (FreeSWITCH / Asterisk), authentication, SDKs for Android / Java |
 | Dashboard | Single-page web UI (plain HTML/JS) served by the API: risk gauge, timeline, handshake panel, feature-only event log | React dashboard for fraud / SOC teams |
 | Edge | ONNX export + int8 quantisation benchmark on a server CPU | Flutter Android app with ONNX Runtime / TensorFlow Lite, measured on a named phone |
 | Storage | In-memory only | PostgreSQL (feature-level logs), Redis (stream state), Docker |
 
-<!-- PROTOTYPE_SECTION -->
-_Pending: this part is filled in when the evaluation run finishes._
+## 8. The working prototype
+
+Everything below runs today on a CPU ([`prototype/`](../prototype/README.md)); 45 automated tests pass.
+
+| Piece | Status |
+|---|---|
+| Detection core: 2-second windows, spectral + prosody branches, calibrated fusion, 0–100 risk | Working, trained and evaluated |
+| Phone-channel simulation: AMR-NB (12.2 / 4.75 kbit/s), G.711, GSM, G.726, Opus, Speex, packet loss | Working |
+| Keyword spotting in Hindi, Marathi and English, with sound-alike matching | Working (checked on 7 clips × 4 channels, not a benchmark) |
+| Pehchaan Handshake: signed, single-use, time-limited; rejects forged, edited and replayed replies | Working as a protocol with simulated phones |
+| Voice-match trigger from enrolled contacts | Working |
+| REST + WebSocket + gRPC APIs, Python SDK, command line | Working |
+| Web demo: risk gauge, timeline, keywords, handshake panel, feature-only event log | Working, tested end to end in a browser |
+| Android app, real phone-to-phone handshake, SIP integration, consented Indian voice clones | **Not built** |
+
+![Demo: a cloned voice on an unknown number triggers the handshake](screenshots/clone_handshake.png)
+
+### Measured results *(measured; small prototype, 2-second windows, fused detector)*
+
+| Test set (never seen in training) | Genuine / synthetic windows | EER, clean | EER, phone codec | Synthetic missed at 1% false alarms (clean / phone) |
+|---|---|---|---|---|
+| English, unseen attack types (ASVspoof 2019 eval subset) | 1,000 / 1,300 | 6.9% | 11.6% | 18.8% / 34.1% |
+| Hindi + Marathi, TTS systems seen in training, new sentences | 918 / 590 | 0.2% | 1.7% | 0.0% / 3.2% |
+| Hindi + Marathi, voices never trained on | 918 / 235 | 0.9% | 3.8% | 0.0% / 13.2% |
+| Hindi, a TTS system never trained on (Kokoro) | 418 / 200 | 1.5% | 3.5% | 2.5% / 22.0% |
+| Telugu, a language never trained on | 400 / 290 | 7.3% | 10.7% | 30.0% / 67.6% |
+
+What the numbers say, including the unflattering parts:
+
+- **Indian-language training data is essential.** A head trained only on clean English scores 39–75% EER on the Indian-language sets, which is no better than guessing; adding Hindi and Marathi data with phone simulation brings Hindi and Marathi to 0.2–3.8%.
+- **Unseen generators are the hard case.** When a whole TTS family is left out of training, EER on it is 8–9.5% clean and 15–17% over phone codecs. The 0.2–1.7% figures for seen systems are therefore optimistic, also because genuine and synthetic Indian speech come from different recording sources.
+- **Phone codecs cost accuracy**, most of all low-bit-rate ones: pooled EER is 5–7% for G.711, Opus, G.726 and GSM, 8.2% for AMR-NB 12.2 kbit/s, and 12.9% for AMR-NB 4.75 kbit/s.
+- **False alarms are uneven.** At the medium threshold, genuine speech is flagged 1.6% (Marathi), 6.1% (English), 6.5% (Hindi) and 13.0% (Telugu) of the time over phone codecs, and male voices about three times as often as female ones (8.7% against 2.8%).
+- **The prosody branch adds little** (12–38% EER on its own); nearly all the accuracy comes from the spectral branch.
+- **A modern English TTS voice slipped through the audio detector** in our own demo (risk 13/100 over GSM). The context layer still raised it to medium with "Do not share an OTP", because the caller asked for an OTP urgently.
+- **On-device cost:** the int8-quantised spectral branch is 140 MB and takes 150 ms per window on one core of a server CPU (58 ms on four), with 1.2% of decisions changed against full precision. No phone has been measured.
+
+Full tables, per language, gender and codec: [`prototype/models/eval_report.md`](../prototype/models/eval_report.md).
+
+## 9. What comes next
+
+1. Record consenting volunteers and build the Indian voice-clone set (IndicF5), so the Indian-language tests contain real clones from the same recording source as the genuine speech.
+2. Replace the frozen head with a fine-tuned XLS-R + AASIST model and add more TTS and voice-conversion families, the main lever against unseen generators.
+3. Build the Android app: voice-note and speakerphone scoring, the one-tap "verify this caller" button, and the handshake between two real phones; measure latency on a named mid-range phone.
+4. Measure the handshake over a real network, including the offline, busy and borrowed-phone cases, and the false-trigger rate of the voice match on longer audio.
+5. Test warnings with real users, older users in particular, in Hindi and Marathi.

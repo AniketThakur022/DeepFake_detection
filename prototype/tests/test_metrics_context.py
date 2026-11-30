@@ -40,11 +40,15 @@ def test_keywords_no_false_hits_on_substrings_or_small_talk():
 def test_policy_tiers_and_overrides():
     assert decide(10, {}).tier == "low"
     d = decide(35, {"money": ["rupees"], "urgency": ["urgent"]}, unknown_number=True, voice_match="Maa")
-    assert d.tier == "high" and d.pre_transaction_warning and d.risk == 73.0
+    assert d.tier == "high" and d.pre_transaction_warning and d.risk == 73.0     # 35 + 15 + 8 + 15
+    otp = decide(13, {"otp": ["otp"], "money": ["bank"], "urgency": ["right now"]}, unknown_number=True)
+    assert otp.tier == "medium" and otp.pre_transaction_warning                    # missed by audio, caught by context
+    assert decide(3, {"otp": ["otp"]}).tier == "low"                               # e.g. a genuine delivery call
     assert decide(5, {}, handshake_verdict="denied").risk == 100.0
     assert decide(5, {}, handshake_verdict="invalid").tier == "high"
     assert decide(95, {}, handshake_verdict="confirmed").tier == "low"
-    assert decide(10, {}, handshake_verdict="not_this_device").risk == 75.0
+    unverified = decide(10, {}, handshake_verdict="not_this_device")
+    assert unverified.risk == 55.0 and unverified.tier == "medium"                 # unverified, not proven fake
     ent = decide(80, {}, Policy(mode="enterprise"))
     assert "supervisor" in ent.action
     assert decide(50, {}, Policy(medium=60, high=90)).tier == "low"      # thresholds are configurable

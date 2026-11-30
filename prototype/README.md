@@ -17,7 +17,7 @@ A working, CPU-only prototype for SIH26104 ("AI-Powered Real-Time Detection and 
 | API | REST (`/v1/analyze`, `/v1/contacts`, `/v1/handshake/*`, `/v1/events`, `/v1/metrics`) and WebSocket streaming (`/v1/stream`); OpenAPI docs at `/docs` | `vaanikavach/api.py` |
 | gRPC + SDK | `VoiceIntegrity.Analyze` and `StreamAnalyze` (bidirectional streaming) on the same engine; a small Python client for the REST API | `proto/vaanikavach.proto`, `vaanikavach/grpc_server.py`, `vaanikavach/sdk.py` |
 | Demo UI | Risk gauge, per-window timeline, keyword chips, handshake panel with simulated phones and relay attacks, feature-only event log | `vaanikavach/web/` |
-| Tests | Unit, protocol, REST, WebSocket and gRPC tests (`pytest -q`) <!-- TESTS_SUMMARY --> | `tests/` |
+| Tests | 45 tests: codecs and audio, metrics, keywords and policy, handshake protocol (incl. forged / edited / replayed replies), REST, WebSocket and gRPC | `tests/` |
 
 ## Not built yet (said plainly)
 
@@ -86,8 +86,35 @@ pytest -q
 
 ## Results
 
-<!-- RESULTS_SECTION -->
-_Pending: this part is filled in when the evaluation run finishes._
+Measured by `scripts/06_train_eval.py` and `scripts/07_edge_benchmark.py`; full tables in [`models/eval_report.md`](models/eval_report.md). Window = 2 seconds; EER = equal error rate; "phone" = one random telephone codec with 0–5% packet loss. Training used 7,150 windows, calibration 1,819, testing 9,866.
+
+| Test set (never seen in training) | Genuine / synthetic | Fused EER, clean | Fused EER, phone | Synthetic missed at 1% false alarms (clean / phone) |
+|---|---|---|---|---|
+| English, unseen attacks A07–A19 (ASVspoof 2019 eval subset) | 1,000 / 1,300 | 6.91% | 11.61% | 18.8% / 34.1% |
+| Hindi + Marathi, seen TTS systems, new sentences | 918 / 590 | 0.19% | 1.72% | 0.0% / 3.2% |
+| Hindi + Marathi, unseen voices | 918 / 235 | 0.86% | 3.82% | 0.0% / 13.2% |
+| Hindi, unseen TTS system (Kokoro) | 418 / 200 | 1.47% | 3.54% | 2.5% / 22.0% |
+| Telugu (unseen language) | 400 / 290 | 7.25% | 10.72% | 30.0% / 67.6% |
+
+Other measurements:
+
+- **Leave one TTS family out** (spectral branch): MMS 9.5% clean / 17.0% phone; Piper 8.0% / 14.6%.
+- **English-only training** scores 39–75% EER on the Indian-language sets.
+- **Per codec** (pooled): G.711 5.4–6.1%, Opus 6.3%, G.726 6.8%, GSM 7.3%, AMR-NB 12.2 kbit/s 8.2%, Speex 10.2%, AMR-NB 4.75 kbit/s 12.9%.
+- **Genuine speech flagged at the medium threshold** (phone): Marathi 1.6%, English 6.1%, Hindi 6.5%, Telugu 13.0%; male 8.7% against female 2.8% (FLEURS speakers).
+- **Codec-twin experiment:** difference-only detector 13.1% EER; added to the baseline it gives +0.10 points (95% interval −0.31 to +0.51), so no significant gain.
+- **Speaker branch** (ASVspoof eval, 67 speakers, clean enrolment, phone-coded call, single windows): speaker-verification EER 6.5%; the voice match fires on 61.1% of cloned windows, the detector on 83.1%, either on 95.6%; 6.5% of other genuine speakers falsely match.
+- **Edge benchmark** (Intel Xeon 2.30 GHz, not a phone), spectral branch per window: PyTorch 403 ms on one thread / 112 ms on four; ONNX 252 / 79 ms; ONNX int8 150 / 58 ms. Size 405 MB → 140 MB. On 585 test windows the int8 model changes 1.2% of decisions (EER 6.32% → 6.67%).
+- **Keyword spotting sanity check** (3 scam scripts and 4 other clips, each clean and through AMR-NB 12.2, AMR-NB 4.75 and GSM): Hindi and English scripts hit every expected category in all four channels; the Marathi script kept money and secrecy in all four and lost urgency under AMR-NB 4.75; the genuine and clone clips produced no hits. On FLEURS reference text, sound-alike matching added category hits in 7 of 1,311 Hindi and 22 of 1,493 Marathi sentences, mostly spelling variants of the same word.
+- **Handshake:** a full signed round trip takes about 0.5 ms in-process; network time is not included.
+
+### Known failures and limits
+
+- The bundled English scam clip (a modern TTS voice) is **missed by the audio detector** (risk 9–29/100 depending on the codec). Only the keyword cues raise it to medium.
+- Genuine speech through AMR-NB 4.75 kbit/s gets raised scores (two genuine demo clips reach 24–37/100).
+- The Hindi / Marathi results are optimistic: genuine speech (FLEURS field recordings) and synthetic speech (clean TTS) come from different sources, and the synthetic speech is TTS with built-in voices, not clones of real people.
+- Everything is measured on single 2-second windows. Longer calls, loudspeaker replay, VoLTE codecs and real scam recordings are untested.
+- The risk-policy weights are hand-set, not learned.
 
 ## How the model was built (reproducible)
 
