@@ -68,5 +68,5 @@ def test_clone_is_matched_to_the_enrolled_contact(real):
 def test_warm_up_reports_ready(real):
     from vaanikavach.api.engine import get_engine
 
-    assert get_engine().warm_up(asr=True)["asr"] is True
+    assert get_engine().warm_up(asr=True)["recognisers"] == ["en", "hi", "mr"]
     assert real.get("/v1/ready").json()["models_loaded"] is True

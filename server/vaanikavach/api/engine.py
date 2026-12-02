@@ -42,13 +42,21 @@ class Engine:
         return transcribe(wav, language)
 
     def warm_up(self, asr: bool = True) -> dict:
-        """Load every model and run one window through each (first-run downloads happen here)."""
+        """Load every model and run it once (first-run downloads happen here).
+
+        Each speech recogniser is asked for by language: with automatic language detection the test
+        signal would pick only one of them, and the others would be missing when a real call needs them."""
+        from ..config import INDIC_ASR
+
         t0 = time.time()
         x = (0.1 * np.sin(2 * np.pi * 140 * np.arange(32000) / 16000)).astype(np.float32)
         self.detector.score_batch(x[None], want_voiceprint=True)
+        recognisers = []
         if asr:
-            self.transcribe(np.tile(x, 2), None)
-        return {"seconds": round(time.time() - t0, 1), "asr": asr}
+            for lang in ("en", *INDIC_ASR):
+                self.transcribe(np.tile(x, 2), lang)
+                recognisers.append(lang)
+        return {"seconds": round(time.time() - t0, 1), "asr": asr, "recognisers": recognisers}
 
 
 ENGINE = Engine()

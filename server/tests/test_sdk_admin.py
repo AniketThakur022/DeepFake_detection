@@ -31,8 +31,12 @@ def test_service_client(transport, engine):
         Client("http://testserver", api_key="nope", transport=transport).contacts()
 
 
-def test_two_devices_with_the_sdk(transport):
+def test_two_devices_with_the_sdk(make_client, tmp_path):
     from vaanikavach.sdk import DeviceClient
+
+    # One device answers from a second thread, so use a database file: every request then gets its own
+    # connection, as with PostgreSQL. (The in-memory test database shares a single connection.)
+    transport = make_client(VK_DATABASE_URL=f"sqlite:///{tmp_path / 'sdk.db'}")._transport
 
     asha = DeviceClient.register("http://testserver", "Asha", transport=transport)
     maa = DeviceClient.register("http://testserver", "Maa", transport=transport)
@@ -107,3 +111,21 @@ def test_admin_cli(tmp_path, monkeypatch, capsys):
         monkeypatch.undo()
         api.reset_for_tests()
         db.init_engine()
+
+
+def test_warm_up_loads_every_recogniser(engine):
+    """The warm-up must ask for each recogniser by language (auto-detection would load only one of them)."""
+    from vaanikavach.api.engine import Engine
+
+    asked = []
+
+    class Probe(Engine):
+        detector = engine.detector
+
+        def transcribe(self, wav, language):
+            asked.append(language)
+            return "", language
+
+    out = Probe().warm_up(asr=True)
+    assert asked == ["en", "hi", "mr"] and out["recognisers"] == asked
+    assert Probe().warm_up(asr=False)["recognisers"] == [] and asked == ["en", "hi", "mr"]

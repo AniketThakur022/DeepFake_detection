@@ -126,7 +126,7 @@ async def analyze(request: Request, file: UploadFile | None = File(None), sample
     if suggestion is None and simulate_handshake and get_settings().enable_demo and p.kind == "tenant":
         nominee, origin, why = _who_to_ask(p, rows, number, top)        # console demo: ask a simulated phone
         if nominee is not None:
-            handshake = demo.run(p.id, rows[nominee].id, nominee, origin)
+            handshake = demo.run(s, p.id, rows[nominee].id, nominee, origin)
             handshake["triggered_by"], handshake["simulated"] = why, True
     for m in res["speaker_matches"]:
         r = rows.get(m["contact"])
@@ -176,7 +176,7 @@ def list_contacts(p: Principal = Depends(principal), s: Session = Depends(db.get
     out = [_contact_json(c) for c in rows]
     if p.kind == "tenant" and get_settings().enable_demo:
         for c in out:
-            c["demo_device"] = demo.device_json(p.id, c["id"])
+            c["demo_device"] = demo.device_json(s, c["id"])
     return out
 
 
@@ -236,7 +236,7 @@ def delete_contact(contact_id: str, p: Principal = Depends(principal), s: Sessio
         raise HTTPException(404, "unknown contact")
     s.delete(row)
     s.commit()
-    demo.forget(p.id, contact_id)
+    demo.forget(s, p.id, contact_id)
     return {"deleted": contact_id}
 
 

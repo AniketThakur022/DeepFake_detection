@@ -1,35 +1,32 @@
-# VaaniKavach prototype
+# VaaniKavach server
 
-A working, CPU-only prototype for SIH26104 ("AI-Powered Real-Time Detection and Prevention of Voice Cloning Impersonation Attacks"). It scores call audio or voice notes in 2-second windows, spots money / OTP / urgency requests in Hindi, Marathi and English, verifies a suspicious caller with the Pehchaan Handshake, and returns a risk tier with a recommended action. A web page demonstrates all of it.
+The API server for VaaniKavach (SIH26104, "AI-Powered Real-Time Detection and Prevention of Voice Cloning Impersonation Attacks"). It scores call audio and voice notes in 2-second windows, spots money / OTP / urgency requests in Hindi, Marathi and English, relays the Pehchaan Handshake between paired phones, and returns a risk tier with a recommended action. It also serves the web app in [`../web`](../web).
 
-**Status: research prototype.** The detector is a small model trained on bootstrap data. The measured results are in [`models/eval_report.md`](models/eval_report.md) and summarised below; read the limitations before quoting any number.
+**Two different levels of maturity live in this folder, and they should not be confused:**
 
-## What works today
+- The **service** around the model (authentication, storage, device pairing, the handshake relay, limits, data deletion, containers) is built and tested as deployable software.
+- The **detector** is a small research model trained on bootstrap data. Its measured error rates are below and in [`models/eval_report.md`](models/eval_report.md). It is not production accuracy, and the trained model is for research and demonstration only (see *Data and licences*).
+
+To run the whole stack with HTTPS, PostgreSQL and Redis, see [`../deploy/README.md`](../deploy/README.md). This page covers the server itself.
+
+## What is in it
 
 | Part | What it does | Where |
 |---|---|---|
 | Detection core | 2-s sliding windows → spectral branch (frozen XLS-R, first 9 layers, logistic head) + prosody branch (Praat features, gradient boosting) → calibrated fusion → 0–100 risk, smoothed over the call | `vaanikavach/detector.py`, `features/` |
 | Phone-channel simulation | AMR-NB (12.2 / 4.75 kbit/s), G.711 A/µ-law, GSM-FR, G.726, narrow-band Opus and Speex, packet loss, noise, reverberation | `vaanikavach/telephony.py` |
 | Keyword spotting | Hindi and Marathi (Vakyansh wav2vec2 CTC), English (Whisper small), sound-alike matching for recogniser spelling variants; only keyword categories are kept | `vaanikavach/context.py` |
-| Risk policy | Audio score + keywords + number provenance + handshake verdict → tier and action; thresholds and weights configurable; consumer and bank modes | `vaanikavach/context.py` |
-| Speaker branch | ECAPA-TDNN voiceprints of protected contacts; a match on an unknown number triggers the handshake | `vaanikavach/features/speaker.py` |
-| Pehchaan Handshake | Signed (Ed25519), single-use, time-limited question to the contact's own phone; rejects forged, edited and replayed replies; devices are simulated in-process | `vaanikavach/handshake.py` |
-| API | REST (`/v1/analyze`, `/v1/contacts`, `/v1/handshake/*`, `/v1/events`, `/v1/metrics`) and WebSocket streaming (`/v1/stream`); OpenAPI docs at `/docs` | `vaanikavach/api.py` |
-| gRPC + SDK | `VoiceIntegrity.Analyze` and `StreamAnalyze` (bidirectional streaming) on the same engine; a small Python client for the REST API | `proto/vaanikavach.proto`, `vaanikavach/grpc_server.py`, `vaanikavach/sdk.py` |
-| Demo UI | Risk gauge, per-window timeline, keyword chips, handshake panel with simulated phones and relay attacks, feature-only event log | `vaanikavach/web/` |
-| Tests | 45 tests: codecs and audio, metrics, keywords and policy, handshake protocol (incl. forged / edited / replayed replies), REST, WebSocket and gRPC | `tests/` |
+| Risk policy | Audio score + keywords + number provenance + handshake verdict → tier and action; thresholds and weights stored per API key tenant or device | `vaanikavach/context.py`, `api/common.py` |
+| Speaker branch | ECAPA-TDNN voiceprints of protected contacts, stored encrypted; a match on an unknown number nominates whose phone to ask | `vaanikavach/features/speaker.py` |
+| Pehchaan Handshake | Protocol v2: Ed25519-signed, single-use, time-limited question and answer between two paired devices. Reference client in Python; the same protocol in TypeScript in the web app | `vaanikavach/handshake.py`, `../web/src/lib/handshake.ts` |
+| Devices and relay | Device registration, pairing with a one-time 8-digit code, safety numbers, relay of signed questions and answers over WebSocket with a polling fallback | `vaanikavach/api/devices.py` |
+| Accounts | API keys for services (admin and service roles, hashed at rest), bearer tokens for devices, every data endpoint authenticated and scoped to its owner | `vaanikavach/security.py`, `api/admin.py` |
+| Storage | SQLAlchemy models; PostgreSQL in production, SQLite for development and tests; retention job for events | `vaanikavach/db.py` |
+| Limits | Rate limits (Redis or in-process), upload size and duration caps, concurrency cap for analyses | `vaanikavach/ratelimit.py`, `api/common.py` |
+| Interfaces | REST and WebSocket (FastAPI; OpenAPI docs at `/docs`), gRPC for media gateways, a Python SDK, an operator CLI | `vaanikavach/api/`, `grpc_server.py`, `sdk.py`, `admin.py` |
+| Operations | Liveness and readiness endpoints, Prometheus metrics, security headers, a model warm-up command | `api/admin.py`, `api/__init__.py`, `warmup.py` |
 
-## Not built yet (said plainly)
-
-- **No Android app.** The on-device claim is supported only by an ONNX / int8 benchmark on a server CPU (`scripts/07_edge_benchmark.py`).
-- **No SIP media fork, no React dashboard, no database, no authentication.** The UI is plain HTML/JS, state is in memory, and the API and gRPC ports are unauthenticated (bind them to localhost).
-- **No AASIST back-end and no fine-tuning of XLS-R.** The spectral branch is a frozen, truncated XLS-R with a linear head.
-- **No consented voice-clone data in Indian languages.** IndicF5 and Indic Parler-TTS are gated on Hugging Face and were not used. The Hindi / Marathi / Telugu synthetic speech comes from open TTS models with their own built-in voices; the only cloned voices in the tests are the English ones in ASVspoof 2019.
-- **The handshake has not run between real phones.** Timings are in-process and exclude the network; Android call-state integration is designed, not implemented.
-- **AMR-WB / EVS (VoLTE) codecs** are not simulated (no encoder in the available sox / ffmpeg builds).
-- **No user study** and no recorded real scam calls.
-
-## Quick start
+## Run it for development
 
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
@@ -37,52 +34,116 @@ pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0 torch
 pip install -r requirements.txt
 ```
 
-System packages: `ffmpeg` (with libgsm, libopus, libspeex) and `sox` with `libsox-fmt-all` for the codec simulation.
+System packages: `ffmpeg` (with libgsm, libopus, libspeex) and `sox` with `libsox-fmt-all`.
 
 ```bash
+export VK_ADMIN_API_KEY=$(python -m vaanikavach.admin gen-admin-key)   # note it down: it signs you in to the console
+python -m vaanikavach.warmup          # first run downloads the pretrained models (about 4.4 GB)
 uvicorn vaanikavach.api:app --port 8000
 ```
 
-Open http://localhost:8000. The first analysis downloads the pretrained models from Hugging Face (XLS-R 1.3 GB, the two Vakyansh models, Whisper small, ECAPA), so it needs internet access once and a few GB of disk.
+Build the web app once (`cd ../web && npm ci && npm run build`) and the server serves it at http://localhost:8000. Without `VK_DATABASE_URL` it uses a SQLite file in the current folder; without `VK_REDIS_URL` it uses in-process messaging (one worker only).
 
-Suggested demo: (1) enrol "Maa" from *English · genuine speaker (enrolment clip)*; (2) pick *English · CLONE of that speaker*, keep "Unknown / new number", press *Analyse*; (3) change what Maa's phone answers and analyse again; (4) try the Hindi and Marathi scam clips with a phone codec, and *Play sample as a live call*.
-
-Command line:
+Score one file from the command line, without the server:
 
 ```bash
-python -m vaanikavach vaanikavach/web/samples/synthetic_hi_scam.wav --channel amr_nb --keywords
+python -m vaanikavach vaanikavach/assets/samples/synthetic_hi_scam.wav --channel amr_nb --keywords
 ```
 
-gRPC server (port 50051) and the Python SDK:
+## Configuration
 
-```bash
-python -m vaanikavach.grpc_server --port 50051
-```
+All settings are environment variables (`vaanikavach/settings.py`). With `VK_ENV=production` the server refuses to start unless the admin key is long, the data key is set, the database is PostgreSQL and CORS origins are explicit.
 
-```python
-from vaanikavach.sdk import Client
-result = Client("http://localhost:8000").analyze("call.wav", channel="amr_nb")
-print(result["decision"]["tier"], result["decision"]["action"])
-```
-
-Tests:
-
-```bash
-pip install -r requirements-train.txt
-pytest -q
-```
+| Variable | Default | Meaning |
+|---|---|---|
+| `VK_ENV` | `development` | `production` turns on the start-up checks |
+| `VK_DATABASE_URL` | `sqlite:///./vaanikavach.db` | for example `postgresql+psycopg://user:pass@host/db` |
+| `VK_REDIS_URL` | empty | Redis for the message bus and rate limits; needed when more than one API process runs |
+| `VK_ADMIN_API_KEY` | empty | registered as the first admin key at start-up |
+| `VK_DATA_KEY` | empty | Fernet key that encrypts voiceprints (`python -m vaanikavach.admin gen-data-key`) |
+| `VK_REGISTRATION_CODE` | empty | if set, devices need this code to register |
+| `VK_CORS_ORIGINS` | empty | comma-separated origins allowed to call the API from a browser (not needed when the web app is served by this server) |
+| `VK_MAX_UPLOAD_MB` / `VK_MAX_AUDIO_SECONDS` | 15 / 180 | caps for one recording or stream |
+| `VK_MAX_CONCURRENT_ANALYSES` | 2 | analyses running at once in one process |
+| `VK_RATE_PER_MINUTE` / `VK_REGISTER_PER_HOUR` | 60 / 20 | per key or device; per client address |
+| `VK_MAX_CONTACTS` | 25 | protected contacts per owner |
+| `VK_ENABLE_ASR` | 1 | keyword spotting on or off |
+| `VK_ENABLE_DEMO` | 1 | simulated phones in the console |
+| `VK_PRELOAD_MODELS` | 0 | load all models at start-up instead of on first use |
+| `VK_EVENT_RETENTION_DAYS` | 30 | events older than this are deleted |
+| `VK_PAIRING_CODE_TTL_S` | 600 | lifetime of a pairing code |
+| `VK_WEB_DIR` | `../web/dist` | folder with the built web app |
+| `VK_DATA`, `VK_MODELS`, `HF_HOME` | | where pretrained models are cached, and where the detector bundle is |
+| `VK_SSL_ONNX` | empty | path of an ONNX export of the spectral encoder (faster on CPU; see `scripts/07_edge_benchmark.py`) |
 
 ## API in brief
 
-| Call | Purpose |
-|---|---|
-| `POST /v1/analyze` (multipart: `file` or `sample`; `channel`, `number`, `mode`, `use_asr`, `transcript`, `medium`, `high`) | Score one recording; returns windows, keywords, speaker matches, handshake result and the decision |
-| `WS /v1/stream` | Send `{"type":"start"}`, then PCM16 mono 16 kHz chunks, then `{"type":"stop"}`; receive a `window` event per second and a `final` decision |
-| `POST /v1/contacts` (`name`, `file` or `sample`) | Enrol a protected contact from a genuine recording (stores a 192-number voiceprint, not audio) |
-| `POST /v1/handshake/query` (`contact`, `origin`, optional `tamper`) | Ask a contact's phone directly: the manual "verify caller" button |
-| `POST /v1/handshake/devices/{name}` | Demo control: set what the simulated phone and its owner answer |
-| `GET /v1/events` | Feature-only event log (scores, keyword categories, verdicts) |
-| `GET /v1/metrics`, `GET /v1/health` | Evaluation numbers; model status and supported codecs |
+Authentication: services send `X-API-Key`; devices send `Authorization: Bearer <device token>`. WebSockets send credentials in their first message, never in the URL. Full reference: `/docs` on a running server.
+
+| Call | Who | Purpose |
+|---|---|---|
+| `GET /v1/health`, `/v1/ready`, `/v1/info`, `/v1/samples` | anyone | liveness, readiness (database, bus, model files), public settings, bundled demo clips |
+| `POST /v1/analyze` (multipart: `file` or `sample`; `channel`, `number`, `language`, `use_asr`, `transcript`, `medium`, `high`, `mode`) | key or device | Score one recording: windows, keywords, voice matches, decision. For a device it also returns `handshake_suggestion`: the paired phone to ask |
+| `WS /v1/stream` | key or device | `{"type":"auth",...}`, `{"type":"start"}`, PCM16 mono 16 kHz chunks, `{"type":"stop"}` → a `window` event per second and a `final` decision |
+| `POST /v1/decide` | key or device | Recompute the decision when more evidence arrives (the handshake verdict) |
+| `GET/POST/DELETE /v1/contacts` | key or device | Protected contacts. Enrolment needs `consent=true`; only an encrypted voiceprint is stored |
+| `GET/PUT /v1/policy`, `GET/DELETE /v1/events` | key or device | Thresholds and weights; the feature-only history |
+| `POST /v1/devices/register`, `GET/DELETE /v1/devices/me` | device | Create a device identity from its public key; erase the device and everything stored for it |
+| `POST /v1/pairing/invite`, `/v1/pairing/accept`, `GET /v1/pairings`, `DELETE /v1/pairings/{id}` | device | Pair two devices with a one-time code |
+| `POST /v1/handshake/query`, `/v1/handshake/answer`, `GET /v1/handshake/inbox`, `/v1/handshake/{nonce}` | device | Relay signed questions and answers |
+| `WS /v1/devices/ws` | device | Live delivery of questions, answers and pairing events |
+| `GET/POST/DELETE /v1/admin/keys`, `GET /metrics` | admin key | API keys; Prometheus metrics |
+| `POST /v1/demo/devices/{contact}`, `/v1/demo/handshake` | key | Simulated phones for the console demonstration (`VK_ENABLE_DEMO`) |
+
+gRPC (`proto/vaanikavach.proto`): `VoiceIntegrity.Analyze` and `StreamAnalyze`, with the API key in the `x-api-key` metadata entry:
+
+```bash
+python -m vaanikavach.grpc_server --host 0.0.0.0 --port 50051
+```
+
+Python SDK:
+
+```python
+from vaanikavach.sdk import Client, DeviceClient
+
+vk = Client("https://vaanikavach.example.org", api_key="vk_service_...")
+result = vk.analyze("call.wav", channel="amr_nb")
+print(result["decision"]["tier"], result["decision"]["action"])
+
+me = DeviceClient.register("https://vaanikavach.example.org", "Asha")
+code = me.invite()                      # the other person calls  other.accept(code)
+```
+
+Operator commands: `python -m vaanikavach.admin --help` (generate keys, create and revoke API keys, apply retention, check the configuration).
+
+## What is stored, and what is not
+
+- **Audio is never stored.** Uploads and streams are processed in memory and discarded.
+- **Transcripts are never stored.** A transcript is returned only when a request asks for it.
+- **Voiceprints** (192 numbers per contact) are stored encrypted with `VK_DATA_KEY`. Enrolment requires a consent flag, and a contact or a whole device can be erased through the API.
+- **Events** hold scores, tiers, keyword categories and verdicts, and are deleted after `VK_EVENT_RETENTION_DAYS`.
+- **API keys and device tokens** are stored as SHA-256 hashes. **Private keys never reach the server**: each device makes its own.
+
+The server is a relay for the handshake and is not trusted by the devices: each device pins the other's public key when pairing, the two people compare a 6-digit safety number, and every reply is verified on the asking device. A server that forged, edited or replayed a reply would be detected (tested in `tests/test_server_devices.py` and `tests/test_handshake.py`).
+
+## Tests
+
+```bash
+pip install pytest==9.2.0
+python -m pytest tests -q                       # stand-in detector: no model downloads, a few seconds
+VK_RUN_MODEL_TESTS=1 python -m pytest tests/test_real_models.py -q   # real models on the bundled clips
+```
+
+The main suite replaces the models with a deterministic stand-in so that the API logic (authentication, isolation between owners, limits, pairing, the relay, deletion, gRPC, the SDK, the Redis bus) is tested quickly. `test_real_models.py` runs the real detector, speaker model and speech recognisers end to end. Browser tests for the web app are in [`../web/e2e`](../web/e2e).
+
+## Not built
+
+- **No native Android app.** The family app is a web app: it cannot read the phone's call state or the call audio directly (the user puts the call on loudspeaker), and it receives questions only while it is open.
+- **No telephone-network integration** (SIP media fork, operator-side deployment). The gRPC and WebSocket interfaces are what such an integration would call.
+- **No AASIST back-end and no fine-tuning of XLS-R.** The spectral branch is a frozen, truncated XLS-R with a linear head.
+- **No consented voice-clone data in Indian languages.** The Hindi / Marathi / Telugu synthetic speech comes from open TTS models with their own built-in voices; the only cloned voices in the tests are the English ones in ASVspoof 2019.
+- **AMR-WB / EVS (VoLTE) codecs** are not simulated.
+- **No user study**, no recorded real scam calls, and no independent security review.
 
 ## Results
 
@@ -106,7 +167,7 @@ Other measurements:
 - **Speaker branch** (ASVspoof eval, 67 speakers, clean enrolment, phone-coded call, single windows): speaker-verification EER 6.5%; the voice match fires on 61.1% of cloned windows, the detector on 83.1%, either on 95.6%; 6.5% of other genuine speakers falsely match.
 - **Edge benchmark** (Intel Xeon 2.30 GHz, not a phone), spectral branch per window: PyTorch 403 ms on one thread / 112 ms on four; ONNX 252 / 79 ms; ONNX int8 150 / 58 ms. Size 405 MB → 140 MB. On 585 test windows the int8 model changes 1.2% of decisions (EER 6.32% → 6.67%).
 - **Keyword spotting sanity check** (3 scam scripts and 4 other clips, each clean and through AMR-NB 12.2, AMR-NB 4.75 and GSM): Hindi and English scripts hit every expected category in all four channels; the Marathi script kept money and secrecy in all four and lost urgency under AMR-NB 4.75; the genuine and clone clips produced no hits. On FLEURS reference text, sound-alike matching added category hits in 7 of 1,311 Hindi and 22 of 1,493 Marathi sentences, mostly spelling variants of the same word.
-- **Handshake:** a full signed round trip takes about 0.5 ms in-process; network time is not included.
+- **Handshake:** a full signed round trip takes about 0.5 ms in-process; network time is not included. Between two browsers through the relay it was tested end to end, not timed.
 
 ### Known failures and limits
 
@@ -151,9 +212,12 @@ Genuine Indian speech (field recordings) and synthetic speech (clean TTS) come f
 ## Layout
 
 ```
-vaanikavach/   audio.py telephony.py features/{ssl,prosody,speaker}.py detector.py
-               context.py handshake.py api.py metrics.py web/
-scripts/       01..09 data, training, evaluation and benchmark scripts
+vaanikavach/   audio.py telephony.py features/{ssl,prosody,speaker}.py detector.py context.py   detection core
+               handshake.py                                                                  protocol v2 + reference client
+               settings.py db.py security.py ratelimit.py bus.py                             service plumbing
+               api/{__init__,admin,analysis,devices,demo,common,engine}.py                   REST + WebSocket
+               grpc_server.py sdk.py admin.py warmup.py assets/samples/
+scripts/       01..09 data, training, evaluation and benchmark; 10 handshake test vectors
 models/        detector.joblib (heads only, small), metrics.json, eval_report.md, edge_benchmark.json
-tests/         unit, protocol and API tests
+tests/         unit, protocol, API, gRPC, SDK, Redis and real-model tests
 ```

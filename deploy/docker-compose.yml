@@ -1,0 +1,131 @@
+# VaaniKavach deployment: web app + API behind HTTPS, PostgreSQL, Redis.
+#
+#   cd deploy
+#   cp .env.example .env        # then fill in the three secrets
+#   docker compose up -d --build
+#
+# First start: the "warmup" job downloads the pretrained models (about 4.4 GB) into the
+# "models" volume. The API starts when that job has finished.
+
+name: vaanikavach
+
+x-app: &app
+  image: ${VK_IMAGE:-vaanikavach:latest}
+  build:
+    context: ..
+    dockerfile: Dockerfile
+  restart: unless-stopped
+  environment: &app-env
+    VK_ENV: production
+    VK_DATABASE_URL: postgresql+psycopg://vaanikavach:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/vaanikavach
+    VK_REDIS_URL: redis://redis:6379/0
+    VK_ADMIN_API_KEY: ${VK_ADMIN_API_KEY:?set VK_ADMIN_API_KEY in .env}
+    VK_DATA_KEY: ${VK_DATA_KEY:?set VK_DATA_KEY in .env}
+    VK_REGISTRATION_CODE: ${VK_REGISTRATION_CODE:-}
+    VK_ENABLE_DEMO: ${VK_ENABLE_DEMO:-1}
+    VK_ENABLE_ASR: ${VK_ENABLE_ASR:-1}
+    VK_PRELOAD_MODELS: "1"
+    VK_MAX_CONCURRENT_ANALYSES: ${VK_MAX_CONCURRENT_ANALYSES:-2}
+    VK_RATE_PER_MINUTE: ${VK_RATE_PER_MINUTE:-60}
+    VK_REGISTER_PER_HOUR: ${VK_REGISTER_PER_HOUR:-20}
+    VK_MAX_UPLOAD_MB: ${VK_MAX_UPLOAD_MB:-15}
+    VK_MAX_AUDIO_SECONDS: ${VK_MAX_AUDIO_SECONDS:-180}
+    VK_EVENT_RETENTION_DAYS: ${VK_EVENT_RETENTION_DAYS:-30}
+    HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+  volumes:
+    - models:/models
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vaanikavach
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: vaanikavach
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vaanikavach -d vaanikavach"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # only live messages and counters: nothing to persist
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-off job: download (first run) and load every model once, so the API never waits for downloads.
+  warmup:
+    <<: *app
+    restart: "no"
+    command: ["python", "-m", "vaanikavach.warmup"]
+    healthcheck:
+      disable: true
+
+  api:
+    <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      warmup:
+        condition: service_completed_successfully
+    environment:
+      <<: *app-env
+      HF_HUB_OFFLINE: "1"            # the warm-up job has fetched everything; the API itself never downloads
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/v1/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 240s
+      retries: 8
+
+  # Optional gRPC interface for media gateways (loads its own copy of the models):
+  #   docker compose --profile grpc up -d
+  grpc:
+    <<: *app
+    profiles: ["grpc"]
+    command: ["python", "-m", "vaanikavach.grpc_server", "--host", "0.0.0.0", "--port", "50051"]
+    depends_on:
+      db:
+        condition: service_healthy
+      warmup:
+        condition: service_completed_successfully
+    environment:
+      <<: *app-env
+      HF_HUB_OFFLINE: "1"
+    healthcheck:
+      disable: true
+
+  # HTTPS in front of everything. With a real domain name Caddy obtains certificates by itself.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      VK_DOMAIN: ${VK_DOMAIN:-localhost}
+    ports:
+      - "${VK_HTTP_PORT:-80}:80"
+      - "${VK_HTTPS_PORT:-443}:443"
+      - "${VK_HTTPS_PORT:-443}:443/udp"
+      - "${VK_GRPC_PORT:-50051}:50051"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  models:
+  caddy_data:
+  caddy_config:

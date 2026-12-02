@@ -19,6 +19,7 @@ const SHOTS = process.argv[4] || path.join(__dirname, 'screenshots');
 const SAMPLES = path.resolve(__dirname, '../../server/vaanikavach/assets/samples');
 const PHONE = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true };
 const problems = [];
+const skipped = [];
 let step = 0;
 
 const log = (msg) => console.log(`[${String(++step).padStart(2, '0')}] ${msg}`);
@@ -27,7 +28,7 @@ const tid = (page, id) => page.locator(`[data-testid="${id}"]`);
 
 function watch(page, who) {
   page.on('console', (m) => {
-    if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(`${who}: console error: ${m.text()}`);
+    if (m.type() === 'error' && !/Failed to load resource|SSL certificate error|ERR_CERT/.test(m.text())) problems.push(`${who}: console error: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`${who}: page error: ${e.message}`));
 }
@@ -186,27 +187,33 @@ async function askAndAnswer(asker, answerer, answer, verdict) {
     await tid(asha, 'lang-en').click();
 
     // ------------------------------------------------------------------ share target and installability
+    // Browsers register a service worker only on localhost or on HTTPS with a certificate they trust.
     const sw = await asha.evaluate(async () => {
-      const reg = await navigator.serviceWorker.ready;
       const manifest = await (await fetch('/manifest.webmanifest')).json();
-      return { scope: reg.scope, active: !!reg.active, share: manifest.share_target?.action, icons: manifest.icons.length };
+      const active = await Promise.race([navigator.serviceWorker.ready.then((r) => !!r.active), new Promise((res) => setTimeout(() => res(false), 10000))]);
+      return { active, share: manifest.share_target?.action, icons: manifest.icons.length };
     });
-    assert.ok(sw.active && sw.share === '/share-target' && sw.icons >= 3);
-    await asha.reload();                                     // the service worker now controls the page
-    await tid(asha, 'listen').waitFor();
-    await asha.evaluate(async () => {
-      const wav = await (await fetch('/samples/synthetic_hi_scam.wav')).blob();
-      const form = new FormData();
-      form.append('audio', new File([wav], 'voice-note.wav', { type: 'audio/wav' }));
-      await fetch('/share-target', { method: 'POST', body: form, redirect: 'manual' });
-      location.href = '/#/?shared=1';
-      location.reload();
-    });
-    await asha.locator('.decision').waitFor({ timeout: 180000 });
-    assert.equal(await asha.locator('.decision').getAttribute('data-tier'), 'high');
-    assert.ok((await asha.locator('.chip').count()) >= 2, 'scam keywords are shown as categories');
-    await shot(asha, '12-shared-voice-note');
-    log('a voice note handed to the service worker share target is checked: high risk with scam keywords');
+    assert.ok(sw.share === '/share-target' && sw.icons >= 3, 'the manifest declares icons and a share target');
+    if (sw.active) {
+      await asha.reload();                                     // the service worker now controls the page
+      await tid(asha, 'listen').waitFor();
+      await asha.evaluate(async () => {
+        const wav = await (await fetch('/samples/synthetic_hi_scam.wav')).blob();
+        const form = new FormData();
+        form.append('audio', new File([wav], 'voice-note.wav', { type: 'audio/wav' }));
+        await fetch('/share-target', { method: 'POST', body: form, redirect: 'manual' });
+        location.href = '/#/?shared=1';
+        location.reload();
+      });
+      await asha.locator('.decision').waitFor({ timeout: 180000 });
+      assert.equal(await asha.locator('.decision').getAttribute('data-tier'), 'high');
+      assert.ok((await asha.locator('.chip').count()) >= 2, 'scam keywords are shown as categories');
+      await shot(asha, '12-shared-voice-note');
+      log('a voice note handed to the service worker share target is checked: high risk with scam keywords');
+    } else {
+      skipped.push('service worker / share target: this browser did not register the service worker (certificate not trusted)');
+      log('SKIPPED service worker and share-target check: the service worker is not registered on this origin');
+    }
 
     // ------------------------------------------------------------------ delete my data
     maa.on('dialog', (d) => void d.accept());
@@ -233,6 +240,7 @@ async function askAndAnswer(asker, answerer, answer, verdict) {
     await tid(desk, 'contact-consent').check();
     await tid(desk, 'contact-enrol').click();
     await tid(desk, 'contact-Rohan').waitFor({ timeout: 120000 });
+    await desk.waitForFunction(() => document.querySelector('[data-testid="contact-name"]')?.value === '', null, { timeout: 120000 });   // enrolment finished
     for (const [tamper, human, want] of [['', 'none', 'not this device'], ['', 'not_me', 'denied'], ['forge', 'its_me', 'invalid'], ['flip', 'none', 'invalid'], ['replay', 'none', 'invalid']]) {
       await tid(desk, 'tamper').selectOption(tamper);
       await tid(desk, 'phone-human').selectOption(human);
@@ -309,7 +317,8 @@ async function askAndAnswer(asker, answerer, answer, verdict) {
     assert.match(headers.csp, /script-src 'self'/);
     assert.equal(headers.nosniff, 'nosniff');
     assert.deepEqual(problems, [], 'no console errors, page errors or CSP violations');
-    console.log(`\nPASS: ${step} checks, screenshots in ${SHOTS}`);
+    console.log(`\nPASS: ${step - skipped.length} checks passed, ${skipped.length} skipped; screenshots in ${SHOTS}`);
+    for (const s of skipped) console.log(`  skipped: ${s}`);
   } catch (e) {
     console.error('\nFAIL:', e.message);
     if (problems.length) console.error('browser problems:\n  ' + problems.join('\n  '));

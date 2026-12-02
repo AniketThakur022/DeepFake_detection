@@ -92,7 +92,7 @@ export interface Contact {
   peer_device_id: string | null;
   paired: boolean;
   created_at: string;
-  demo_device?: { state: string; human: string; public_key: string } | null;
+  demo_device?: { state: string; human: string } | null;
 }
 
 export interface Peer {

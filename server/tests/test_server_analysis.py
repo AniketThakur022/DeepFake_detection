@@ -201,3 +201,22 @@ def test_live_stream_length_cap(make_client):
     c = make_client(VK_MAX_AUDIO_SECONDS="3")
     ev = _stream(c, {"type": "auth", "api_key": ADMIN_KEY}, seconds=5.0, start={"use_asr": False})
     assert any(e["type"] == "error" and "limit" in e["detail"] for e in ev)
+
+
+def test_simulated_phone_answers_the_same_in_every_api_process(client, admin):
+    """The simulated phone's settings are stored in the database, not in one process's memory."""
+    from vaanikavach.api import demo
+
+    cid = client.post("/v1/contacts", headers=admin, files=upload(speechlike(140, 4.0, seed=1)),
+                      data={"name": "Maa", "consent": "true"}).json()["id"]
+    client.post(f"/v1/demo/devices/{cid}", headers=admin, json={"human": "not_me", "state": "in_call_other"})
+    demo._PHONES.clear()                       # as if the next request reached another API process
+    demo._ME.clear()
+    assert client.get("/v1/contacts", headers=admin).json()[0]["demo_device"] == {"state": "in_call_other", "human": "not_me"}
+    assert client.post("/v1/demo/handshake", headers=admin, json={"contact_id": cid}).json()["verdict"] == "denied"
+    # deleting the contact removes the simulated phone's settings too
+    client.delete(f"/v1/contacts/{cid}", headers=admin)
+    from vaanikavach import db
+
+    with db.session() as s:
+        assert s.get(db.DemoPhone, cid) is None

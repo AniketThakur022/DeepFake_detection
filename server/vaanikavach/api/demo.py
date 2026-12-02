@@ -17,30 +17,40 @@ from ..settings import get_settings
 from . import common
 
 router = APIRouter(prefix="/v1/demo", tags=["demo (simulated phones)"])
+# Signing keys of the simulated phones live in this process (each process pairs its own verifier with its own
+# simulated phones, so signatures always check out). What the phone and its owner ANSWER is stored in the
+# database, so all API processes behave the same.
 _ME: dict[str, Device] = {}
 _PHONES: dict[tuple[str, str], Device] = {}
 
 
-def _phone(tenant_id: str, contact_id: str, name: str) -> Device:
+def _phone(s: Session, tenant_id: str, contact_id: str, name: str) -> Device:
     me = _ME.setdefault(tenant_id, Device("console", "You"))
     key = (tenant_id, contact_id)
     if key not in _PHONES:
         _PHONES[key] = Device(f"sim-{contact_id[:8]}", name)
         me.pair(_PHONES[key])
+    row = s.get(db.DemoPhone, contact_id)
+    _PHONES[key].state = DeviceState(row.state) if row else DeviceState.IDLE
+    _PHONES[key].human = Human(row.human) if row else Human.NONE
     return _PHONES[key]
 
 
-def device_json(tenant_id: str, contact_id: str) -> dict | None:
-    d = _PHONES.get((tenant_id, contact_id))
-    return None if d is None else {"state": d.state.value, "human": d.human.value, "public_key": d.public_key_b64()}
+def device_json(s: Session, contact_id: str) -> dict:
+    row = s.get(db.DemoPhone, contact_id)
+    return {"state": row.state if row else "idle", "human": row.human if row else "none"}
 
 
-def forget(tenant_id: str, contact_id: str) -> None:
+def forget(s: Session, tenant_id: str, contact_id: str) -> None:
     _PHONES.pop((tenant_id, contact_id), None)
+    row = s.get(db.DemoPhone, contact_id)
+    if row is not None:
+        s.delete(row)
+        s.commit()
 
 
-def run(tenant_id: str, contact_id: str, name: str, origin: Origin, tamper: str | None = None) -> dict:
-    phone = _phone(tenant_id, contact_id, name)
+def run(s: Session, tenant_id: str, contact_id: str, name: str, origin: Origin, tamper: str | None = None) -> dict:
+    phone = _phone(s, tenant_id, contact_id, name)
     return run_handshake(_ME[tenant_id], phone, origin, tamper).to_json()
 
 
@@ -61,13 +71,15 @@ class DeviceUpdate(BaseModel):
 @router.post("/devices/{contact_id}")
 def set_device(contact_id: str, upd: DeviceUpdate, p: Principal = Depends(tenant_only), s: Session = Depends(db.get_db)) -> dict:
     """What the contact's simulated phone, and its owner, would answer."""
-    row = _contact(s, p, contact_id)
-    d = _phone(p.id, row.id, row.name)
+    contact = _contact(s, p, contact_id)
+    row = s.get(db.DemoPhone, contact.id) or db.DemoPhone(contact_id=contact.id, state="idle", human="none")
     if upd.state is not None:
-        d.state = upd.state
+        row.state = upd.state.value
     if upd.human is not None:
-        d.human = upd.human
-    return {"contact": row.name, "state": d.state.value, "human": d.human.value}
+        row.human = upd.human.value
+    s.add(row)
+    s.commit()
+    return {"contact": contact.name, "state": row.state, "human": row.human}
 
 
 class DemoQuery(BaseModel):
@@ -82,7 +94,7 @@ def demo_handshake(req: DemoQuery, p: Principal = Depends(tenant_only), s: Sessi
     if req.tamper not in (None, "forge", "flip", "replay"):
         raise HTTPException(422, "tamper must be forge, flip or replay")
     row = _contact(s, p, req.contact_id)
-    r = run(p.id, row.id, row.name, req.origin, req.tamper)
+    r = run(s, p.id, row.id, row.name, req.origin, req.tamper)
     r["simulated"] = True
     common.HANDSHAKES.labels(r["verdict"]).inc()
     common.log_event(s, p, "handshake_demo", contact=row.name, origin=req.origin.value, handshake=r["verdict"], tamper=req.tamper)

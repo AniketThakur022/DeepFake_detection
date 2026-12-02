@@ -1,0 +1,17 @@
+.git
+.github
+docs
+reports
+research_notes
+idea-submission
+deploy/.env
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+web/e2e/screenshots
+server/data
+server/tests
+server/scripts
+server/*.db

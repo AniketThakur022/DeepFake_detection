@@ -120,6 +120,15 @@ class Event(Base):
     data: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
+class DemoPhone(Base):
+    """Console demonstration only: what a contact's SIMULATED phone and its owner would answer.
+    Kept in the database so that every API process gives the same answer."""
+    __tablename__ = "demo_phones"
+    contact_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    state: Mapped[str] = mapped_column(String(24), default="idle")
+    human: Mapped[str] = mapped_column(String(12), default="none")
+
+
 class PolicyRow(Base):
     __tablename__ = "policies"
     owner_type: Mapped[str] = mapped_column(String(8), primary_key=True)

@@ -3,7 +3,7 @@
 
 **Problem statement:** SIH26104, "AI-Powered Real-Time Detection and Prevention of Voice Cloning Impersonation Attacks" (AICTE Cyber Security Cell). **Team:** Ground Truth (INC-0124).
 
-**How to read this document.** Every external fact has a source link and was opened during the research (30 November 2026); the full evidence, with a verification code per figure, is in [`reports/VaaniKavach voice clone defence research.md`](../reports/VaaniKavach%20voice%20clone%20defence%20research.md). Statements marked *(inferred)* are our reasoning from those sources. Numbers marked *(measured)* come from our own prototype and can be reproduced with the scripts in [`server/`](../server/README.md). The measured numbers describe a small prototype on bootstrap data. They are not production accuracy.
+**How to read this document.** Every external fact has a source link and was opened during the research (30 November 2026); the full evidence, with a verification code per figure, is in [`reports/VaaniKavach voice clone defence research.md`](../reports/VaaniKavach%20voice%20clone%20defence%20research.md). Statements marked *(inferred)* are our reasoning from those sources. Numbers marked *(measured)* come from our own build and can be reproduced with the scripts in [`server/`](../server/README.md). The detector numbers describe a small research model trained on bootstrap data. They are not production accuracy. Since this brief was first written, the project has grown from a prototype into a deployable service with a web app; sections 7 and 8 describe what exists now.
 
 ## 1. The solution in one paragraph
 
@@ -55,7 +55,7 @@ We checked five candidate ideas against papers, patents and products worldwide (
 
 **Our claim, worded carefully.** To our knowledge, as of November 2026, no published system uses a match between the caller's voice and an enrolled contact, on a call that does not come from that contact's number, as the trigger for an automatic, cryptographically authenticated query to that contact's own device. This rests on a literature and patent search, not on a formal patent-office search; patent applications filed after mid-2025 are not yet public.
 
-**Honest limits.** Both people need the app. If the real person's phone is in the attacker's hands, it answers normally. An idle phone alone does not disprove "I'm calling from a friend's phone", so in that case the prototype reports "unverified" and waits for the contact's tap instead of claiming proof. On Android a third-party app cannot hear a normal call, so the automatic voice trigger works on voice notes and speakerphone audio in the app and on call audio routed through a bank, contact centre or operator; a one-tap "verify this caller" button works on any call without audio.
+**Honest limits.** Both people need the app. If the real person's phone is in the attacker's hands, it answers normally. An idle phone alone does not disprove "I'm calling from a friend's phone", so in that case the app reports "unverified" and waits for the contact's tap instead of claiming proof. On Android a third-party app cannot hear a normal call, so the automatic voice trigger works on voice notes and speakerphone audio in the app and on call audio routed through a bank, contact centre or operator; a one-tap "ask their phone" button works on any call without audio. In today's build the app is a web app: it cannot read the phone's call state at all, so its verdict rests on the contact's tap, and the contact receives the question only while their app is open.
 
 ### 4.2 Codec-twin cue: does re-compression expose synthetic speech?
 
@@ -81,7 +81,7 @@ We do not claim to be first with the presence check, with challenge–response, 
 | Caller impersonates an official or a bank (not an enrolled contact) | Partly (1600 series) | Does not apply | Probability only | Detector + money/OTP/urgency cues + pre-transaction warning |
 | Relative's real phone is in the attacker's hands | Passes | Passes | Probability only | Detector only (handshake fails here, and we say so) |
 
-*(The table is our reading of how each mechanism works, not a measured comparison. The VaaniKavach column describes the design; the prototype demonstrates it with simulated phones.)*
+*(The table is our reading of how each mechanism works, not a measured comparison. The VaaniKavach column describes the design; the build demonstrates it between two browser devices through a relay, and with simulated phones in the console.)*
 
 Each layer covers the other's weak spot. A perfect clone beats the detector but triggers the handshake. A poor clone may not match the voiceprint but is the easiest case for the detector. If the relative's phone is offline, the context cues and the advice "hang up and call back" still apply.
 
@@ -103,7 +103,7 @@ The clones that fool the detector are mostly the ones that sound most like the r
  Incoming audio                    Detection core (2-s windows, 1-s hop)                Decision
  ──────────────                    ─────────────────────────────────────                ────────
  voice note / speakerphone  ─┐     spectral : truncated XLS-R → logistic head ─┐
- (Android app)               ├──▶  prosody  : pitch, jitter, shimmer, pauses  ─┼─▶ calibrated fusion ─▶ audio risk 0–100
+ (family app)                ├──▶  prosody  : pitch, jitter, shimmer, pauses  ─┼─▶ calibrated fusion ─▶ audio risk 0–100
  call stream via bank /      │     speaker  : ECAPA voiceprint vs contacts ────┼───────────┐
  contact centre / operator ──┘                                                 │           ▼
  (REST / WebSocket API)            keyword spotting (hi / mr / en):            │   Pehchaan Handshake
@@ -119,35 +119,49 @@ The clones that fool the detector are mostly the ones that sound most like the r
 
 ## 7. Tech stack
 
-| Layer | In the working prototype today | Planned for the product |
+| Layer | Built and running today | Next |
 |---|---|---|
 | Detection models | Python 3.12, PyTorch 2.15 (CPU), Hugging Face Transformers (XLS-R 300M, first 9 layers, frozen), scikit-learn heads, Praat via parselmouth, SpeechBrain ECAPA-TDNN | Fine-tuned XLS-R + AASIST back-end; consented Indian voice-clone data (IndicF5); GPU training |
 | Phone-channel simulation | sox (AMR-NB 12.2 / 4.75 kbit/s), ffmpeg (G.711 A/µ-law, GSM-FR, G.726, Opus, Speex), packet loss, noise, reverb | AMR-WB / EVS (VoLTE), recorded real calls |
 | Keyword spotting | Vakyansh wav2vec2 CTC models (Hindi, Marathi), faster-whisper "small" (English, language ID), lexicon with sound-alike matching | Small on-device keyword model; more languages |
-| Verification | Pehchaan Handshake protocol in Python: Ed25519 signatures (`cryptography`), nonce + timestamp, simulated devices | Phone-to-phone over a push service; Android call-state integration; QR pairing |
-| API | FastAPI: REST + WebSocket streaming with OpenAPI docs; gRPC service (unary + bidirectional streaming); small Python SDK | SIP media fork (FreeSWITCH / Asterisk), authentication, SDKs for Android / Java |
-| Dashboard | Single-page web UI (plain HTML/JS) served by the API: risk gauge, timeline, handshake panel, feature-only event log | React dashboard for fraud / SOC teams |
-| Edge | ONNX export + int8 quantisation benchmark on a server CPU | Flutter Android app with ONNX Runtime / TensorFlow Lite, measured on a named phone |
-| Storage | In-memory only | PostgreSQL (feature-level logs), Redis (stream state), Docker |
+| Verification | Pehchaan Handshake protocol v2 between real devices: Ed25519 signatures, nonce + timestamp, pairing with a one-time code and a safety number; Python reference (`cryptography`) and browser implementation (WebCrypto), checked against each other | Push delivery when the app is closed; Android call-state signal; QR pairing |
+| API | FastAPI: REST + WebSocket with OpenAPI docs; gRPC (unary + bidirectional streaming); API keys with roles, device tokens, rate limits, upload caps; Python SDK; operator CLI | SIP media fork (FreeSWITCH / Asterisk); SDKs for Android / Java |
+| Web app | React 19 + TypeScript + Vite: installable family app (English, Hindi; microphone capture, share target) and a console for fraud teams | Marathi and more languages; professional translation review |
+| Storage | PostgreSQL 17 through SQLAlchemy 2 (keys and tokens hashed, voiceprints encrypted with Fernet, feature-only events with retention); Redis 7 for live messages and rate limits | Database migrations; key rotation |
+| Deployment | Docker image, Docker Compose stack (API, PostgreSQL, Redis, Caddy for HTTPS, model warm-up job), GitHub Actions CI, Prometheus metrics, health and readiness checks | A public deployment; monitoring and alerting; load tests |
+| Edge | ONNX export + int8 quantisation benchmark on a server CPU | Android app with ONNX Runtime, measured on a named phone |
 
-## 8. The working prototype
+## 8. What is built
 
-Everything below runs today on a CPU ([`server/`](../server/README.md)); 45 automated tests pass.
+Everything below runs today on a CPU. The service is in [`server/`](../server/README.md), the web app in [`web/`](../web/README.md), the deployment stack in [`deploy/`](../deploy/README.md).
 
 | Piece | Status |
 |---|---|
-| Detection core: 2-second windows, spectral + prosody branches, calibrated fusion, 0–100 risk | Working, trained and evaluated |
+| Detection core: 2-second windows, spectral + prosody branches, calibrated fusion, 0–100 risk | Working, trained and evaluated (a small research model) |
 | Phone-channel simulation: AMR-NB (12.2 / 4.75 kbit/s), G.711, GSM, G.726, Opus, Speex, packet loss | Working |
 | Keyword spotting in Hindi, Marathi and English, with sound-alike matching | Working (checked on 7 clips × 4 channels, not a benchmark) |
-| Pehchaan Handshake: signed, single-use, time-limited; rejects forged, edited and replayed replies | Working as a protocol with simulated phones |
-| Voice-match trigger from enrolled contacts | Working |
-| REST + WebSocket + gRPC APIs, Python SDK, command line | Working |
-| Web demo: risk gauge, timeline, keywords, handshake panel, feature-only event log | Working, tested end to end in a browser |
-| Android app, real phone-to-phone handshake, SIP integration, consented Indian voice clones | **Not built** |
+| Pehchaan Handshake between two real devices: pairing, safety number, signed question and answer through an untrusted relay; forged, edited, replayed and stale replies rejected on the asking device | Working; tested between two browser profiles on one machine, not yet between two physical phones |
+| Voice-match trigger from enrolled contacts (encrypted voiceprints, consent required) | Working |
+| Authenticated REST + WebSocket + gRPC APIs, per-tenant policy, Python SDK, operator CLI | Working |
+| Family app: live listening, recordings and shared voice notes, "ask their phone", answering, deletion; English and Hindi | Working as an installable web app |
+| Console for fraud teams: analysis, live stream, simulated phones with relay attacks, events, policy, keys, model evaluation | Working |
+| Deployment: container image, Compose stack with HTTPS, PostgreSQL, Redis, first-run model download | Working; tested on one machine, not on a public server |
+| Native Android app, alerts when the app is closed, telephone-network integration, consented Indian voice clones, tests on physical phones | **Not built** |
 
-![Demo: a cloned voice on an unknown number triggers the handshake](screenshots/clone_handshake.png)
+**Automated checks** *(measured, 2 December 2026)*: 92 server tests with a stand-in detector and 3 with the real models pass; 10 web unit tests pass, including the cross-check of the browser and Python handshake code; a 17-step end-to-end test with two browser profiles and the real models passes against the running containers (through the HTTPS proxy, 16 steps pass and the service-worker step is skipped because the test browser does not trust the local test certificate). What was and was not tested is listed in [`deploy/README.md`](../deploy/README.md#what-was-tested).
 
-### Measured results *(measured; small prototype, 2-second windows, fused detector)*
+**Measured in the containers** (4 cores of a 2.3 GHz Xeon, no GPU): the image is 3.6 GB and the models 4.4 GB; the API process peaked at 3.5 GB of memory; one 2-second window costs about 120 ms (spectral), 25 ms (prosody) and 120–140 ms (voiceprint); a 12-second recording with keyword spotting takes about 5 seconds.
+
+| | |
+|---|---|
+| ![A cloned voice is flagged and matched to a contact](screenshots/07-clone-detected.png) | ![The contact's own phone is asked](screenshots/04-is-this-you-prompt.png) |
+| The family app after checking a recording: a cloned voice from an unknown number, matched to the protected contact "Maa". | Maa's own phone receives the signed question. |
+| ![She denied; the risk is raised to 100](screenshots/08-clone-denied-by-real-person.png) | ![Both phones show the same safety number when pairing](screenshots/03-safety-number.png) |
+| Her signed "not me" is verified on the asking phone, and the risk becomes 100. | When pairing, both phones compute the same safety number from the two public keys. |
+
+![Console: analysis of a cloned voice over G.711](screenshots/14-console-analysis.png)
+
+### Measured results of the detector *(measured; small research model, 2-second windows, fused score)*
 
 | Test set (never seen in training) | Genuine / synthetic windows | EER, clean | EER, phone codec | Synthetic missed at 1% false alarms (clean / phone) |
 |---|---|---|---|---|
@@ -173,6 +187,7 @@ Full tables, per language, gender and codec: [`server/models/eval_report.md`](..
 
 1. Record consenting volunteers and build the Indian voice-clone set (IndicF5), so the Indian-language tests contain real clones from the same recording source as the genuine speech.
 2. Replace the frozen head with a fine-tuned XLS-R + AASIST model and add more TTS and voice-conversion families, the main lever against unseen generators.
-3. Build the Android app: voice-note and speakerphone scoring, the one-tap "verify this caller" button, and the handshake between two real phones; measure latency on a named mid-range phone.
-4. Measure the handshake over a real network, including the offline, busy and borrowed-phone cases, and the false-trigger rate of the voice match on longer audio.
-5. Test warnings with real users, older users in particular, in Hindi and Marathi.
+3. Build the native Android app on top of the same API and protocol: call-state signal for the handshake, alerts when the app is closed, on-device scoring; measure latency on a named mid-range phone.
+4. Put the service on a public server with a real certificate and test it between physical phones on mobile networks, including the offline, busy and borrowed-phone cases, and measure the false-trigger rate of the voice match on longer audio.
+5. Get an independent security review of the protocol and the service, and add database migrations and key rotation.
+6. Test warnings with real users, older users in particular, in Hindi and Marathi.
