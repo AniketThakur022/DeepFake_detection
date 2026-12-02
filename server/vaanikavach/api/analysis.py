@@ -338,7 +338,8 @@ async def stream(ws: WebSocket) -> None:
                 ev = {"type": "window", "start_s": round(next_start / SAMPLE_RATE, 2), "speech_ratio": round(ratio, 2),
                       "scored": ratio >= MIN_SPEECH}
                 if ev["scored"]:
-                    res = await asyncio.to_thread(det.score_batch, w[None], bool(prints))
+                    async with common.analysis_slots():          # bounded CPU use across all streams
+                        res = await asyncio.to_thread(det.score_batch, w[None], bool(prints))
                     r = float(res["risk"][0])
                     ema = r if ema is None else EMA_ALPHA * r + (1 - EMA_ALPHA) * ema
                     risks.append(r)

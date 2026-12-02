@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import logging
 
 import numpy as np
 from fastapi import HTTPException, UploadFile
@@ -16,6 +17,8 @@ from ..config import SAMPLE_RATE
 from ..context import Policy
 from ..security import Principal, decrypt_vec
 from ..settings import get_settings
+
+log = logging.getLogger("vaanikavach")
 
 # ---------------------------------------------------------------------------------------- metrics
 REGISTRY = CollectorRegistry()
@@ -68,9 +71,11 @@ async def read_audio(file: UploadFile) -> np.ndarray:
             raise HTTPException(413, f"upload is larger than {cfg.max_upload_mb:g} MB")
         chunks.append(chunk)
     try:
-        wav = await asyncio.to_thread(load_audio, b"".join(chunks))
+        wav = await asyncio.to_thread(load_audio, b"".join(chunks), SAMPLE_RATE, cfg.max_audio_seconds)
     except Exception as e:
-        raise HTTPException(415, f"could not decode audio: {str(e)[:120]}") from e
+        log.info("upload rejected: %s", str(e)[:300])            # decoder details stay in the server log
+        REJECTED.labels("undecodable").inc()
+        raise HTTPException(415, "could not decode audio: the file is damaged or not a supported audio format") from e
     if len(wav) < SAMPLE_RATE // 2:
         raise HTTPException(422, "audio is shorter than 0.5 s")
     if len(wav) > cfg.max_audio_seconds * SAMPLE_RATE:

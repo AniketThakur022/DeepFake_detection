@@ -13,21 +13,31 @@ import webrtcvad
 from .config import HOP_S, SAMPLE_RATE, WINDOW_S
 
 
-def load_audio(src: str | Path | bytes, sr: int = SAMPLE_RATE) -> np.ndarray:
+# Containers ffmpeg may open for an upload. Playlist and script formats (HLS, DASH, concat, ...) are left out
+# on purpose: they can make ffmpeg fetch URLs or read other files on the server.
+FFMPEG_FORMATS = "wav,w64,aiff,caf,mp3,aac,flac,ogg,mov,matroska,webm,amr,asf,ac3,au"
+FFMPEG_TIMEOUT_S = 60
+
+
+def load_audio(src: str | Path | bytes, sr: int = SAMPLE_RATE, max_seconds: float | None = None) -> np.ndarray:
     """Decode any audio file (or bytes) to mono float32 at ``sr`` Hz.
 
-    libsndfile handles wav/flac/ogg directly; everything else (mp3, m4a, opus,
-    amr, webm voice notes) goes through ffmpeg.
+    libsndfile handles wav/flac/ogg directly; everything else (mp3, m4a, opus, amr, webm voice notes)
+    goes through ffmpeg. With ``max_seconds`` set, decoding stops shortly after that much audio, so a
+    small file that expands to hours of sound cannot exhaust memory (the caller rejects it as too long).
     """
     data = src if isinstance(src, bytes) else Path(src).read_bytes()
     try:
-        wav, file_sr = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
+        with sf.SoundFile(io.BytesIO(data)) as f:
+            file_sr = f.samplerate
+            frames = -1 if max_seconds is None else int((max_seconds + 1.0) * file_sr)
+            wav = f.read(frames=frames, dtype="float32", always_2d=True)
         wav = wav.mean(axis=1)
         if file_sr != sr:
             wav = _resample(wav, file_sr, sr)
         return np.ascontiguousarray(wav, dtype=np.float32)
     except Exception:
-        return _ffmpeg_decode(data, sr)
+        return _ffmpeg_decode(data, sr, max_seconds)
 
 
 def _resample(wav: np.ndarray, src_sr: int, dst_sr: int) -> np.ndarray:
@@ -38,11 +48,27 @@ def _resample(wav: np.ndarray, src_sr: int, dst_sr: int) -> np.ndarray:
     return resample_poly(wav, dst_sr // g, src_sr // g).astype(np.float32)
 
 
-def _ffmpeg_decode(data: bytes, sr: int) -> np.ndarray:
-    proc = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", "pipe:0", "-f", "f32le", "-ac", "1", "-ar", str(sr), "pipe:1"],
-        input=data, capture_output=True,
-    )
+def _ffmpeg_decode(data: bytes, sr: int, max_seconds: float | None = None) -> np.ndarray:
+    """Decode with ffmpeg, treating the input as untrusted.
+
+    The bytes go to a temporary file (m4a files often keep their index at the end, which a pipe cannot
+    seek to). Only the local-file protocol and plain audio containers are allowed, only the first audio
+    stream is read, and the run is limited in time and in output length.
+    """
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(suffix=".upload") as tmp:
+        tmp.write(data)
+        tmp.flush()
+        cmd = ["ffmpeg", "-v", "error", "-nostdin", "-protocol_whitelist", "file", "-format_whitelist", FFMPEG_FORMATS,
+               "-i", tmp.name, "-map", "0:a:0", "-vn", "-sn", "-dn"]
+        if max_seconds is not None:
+            cmd += ["-t", f"{max_seconds + 1.0:.3f}"]
+        cmd += ["-f", "f32le", "-ac", "1", "-ar", str(sr), "pipe:1"]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT_S)
+        except subprocess.TimeoutExpired as e:
+            raise ValueError("could not decode audio: decoding took too long") from e
     if proc.returncode != 0 or not proc.stdout:
         raise ValueError(f"could not decode audio: {proc.stderr.decode(errors='ignore')[:200]}")
     return np.frombuffer(proc.stdout, dtype=np.float32).copy()

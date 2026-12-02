@@ -124,7 +124,7 @@ The service listens behind Caddy on port 50051 with TLS. Calls carry the API key
 - [ ] `VK_REGISTRATION_CODE` is set if sign-up should not be open.
 - [ ] A privacy notice tells users what is processed: see *What is stored* in [`../server/README.md`](../server/README.md). Voiceprints are biometric data; the app asks for a consent tick before one is stored, and you remain responsible for meeting the law that applies to you (in India, the Digital Personal Data Protection Act, 2023).
 
-What the software does on its own: it refuses to start in production with missing or weak secrets; API keys and device tokens are stored as hashes; voiceprints are encrypted; audio and transcripts are never stored; responses carry a strict Content-Security-Policy; requests are rate-limited per key, per device and per client address.
+What the software does on its own: it refuses to start in production with missing or weak secrets; API keys and device tokens are stored as hashes; voiceprints are encrypted; audio and transcripts are never stored; responses carry a strict Content-Security-Policy; requests are rate-limited per key, per device and per client address; uploads are treated as untrusted (size and length caps, a time limit on decoding, and a decoder restricted to plain audio containers).
 
 What it does not have: an independent security review, automatic database migrations, multi-factor sign-in for the console, or abuse monitoring.
 
@@ -146,5 +146,8 @@ On one machine (4 cores of an Intel Xeon at 2.3 GHz, 15 GB RAM, Linux, Docker 29
 | Data survives a restart of the API container | Yes |
 | Database inspection: voiceprints are Fernet tokens, keys and tokens are hashes, no transcript or audio fields in events | Yes |
 | Compose refuses to start without the secrets | Yes |
+| Voice-note formats sent through the proxy into the container: m4a, Ogg Opus, mp3 | Decoded and scored |
+| A playlist file crafted to make the decoder read a server file | Refused (415) |
+| GitHub Actions on the pushed code: server tests, web checks, image build | Passed |
 
 Not tested: a public domain with a Let's Encrypt certificate, real phones (the "phones" in the test are two browser profiles on one machine, with the microphone fed from a file), installation from a phone's browser, more than one API container under load, long-running operation, ARM machines.

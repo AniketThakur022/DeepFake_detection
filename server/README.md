@@ -22,7 +22,7 @@ To run the whole stack with HTTPS, PostgreSQL and Redis, see [`../deploy/README.
 | Devices and relay | Device registration, pairing with a one-time 8-digit code, safety numbers, relay of signed questions and answers over WebSocket with a polling fallback | `vaanikavach/api/devices.py` |
 | Accounts | API keys for services (admin and service roles, hashed at rest), bearer tokens for devices, every data endpoint authenticated and scoped to its owner | `vaanikavach/security.py`, `api/admin.py` |
 | Storage | SQLAlchemy models; PostgreSQL in production, SQLite for development and tests; retention job for events | `vaanikavach/db.py` |
-| Limits | Rate limits (Redis or in-process), upload size and duration caps, concurrency cap for analyses | `vaanikavach/ratelimit.py`, `api/common.py` |
+| Limits | Rate limits (Redis or in-process), upload size and duration caps, concurrency cap for analyses and live streams; uploads decoded as untrusted input (plain audio containers only, time limit, length cap while decoding) | `vaanikavach/ratelimit.py`, `api/common.py`, `audio.py` |
 | Interfaces | REST and WebSocket (FastAPI; OpenAPI docs at `/docs`), gRPC for media gateways, a Python SDK, an operator CLI | `vaanikavach/api/`, `grpc_server.py`, `sdk.py`, `admin.py` |
 | Operations | Liveness and readiness endpoints, Prometheus metrics, security headers, a model warm-up command | `api/admin.py`, `api/__init__.py`, `warmup.py` |
 

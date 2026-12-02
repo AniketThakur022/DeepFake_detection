@@ -52,4 +52,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=5 \
 ENTRYPOINT ["tini", "--"]
 # One worker per container: each worker holds its own copy of the models (several GB of RAM).
 # Scale out with more containers; Redis carries handshake messages between them.
+# The forwarded-for header is trusted because the container is meant to sit behind the reverse proxy and its
+# port is not published (see deploy/docker-compose.yml). If you publish port 8000 directly, set
+# --forwarded-allow-ips to your proxy's address instead of "*".
 CMD ["uvicorn", "vaanikavach.api:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]

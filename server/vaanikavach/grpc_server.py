@@ -70,9 +70,10 @@ class VoiceIntegrity(pb_grpc.VoiceIntegrityServicer):
         if len(request.audio) > cfg.max_upload_mb * 1024 * 1024:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"audio is larger than {cfg.max_upload_mb:g} MB")
         try:
-            wav = load_audio(request.audio)
+            wav = load_audio(request.audio, SAMPLE_RATE, cfg.max_audio_seconds)
         except Exception as e:
-            context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"could not decode audio: {str(e)[:120]}")
+            log.info("upload rejected: %s", str(e)[:300])
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "could not decode audio: the file is damaged or not a supported audio format")
         if not SAMPLE_RATE // 2 <= len(wav) <= cfg.max_audio_seconds * SAMPLE_RATE:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"audio must be between 0.5 s and {cfg.max_audio_seconds:g} s long")
         policy = self._policy(p, request.medium, request.high, request.mode, context)
