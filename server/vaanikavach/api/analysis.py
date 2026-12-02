@@ -39,6 +39,28 @@ def _policy(s: Session, p: Principal, medium: float | None, high: float | None, 
     return common.validate_policy({**dataclasses.asdict(pol), **over}) if over else pol
 
 
+def _who_to_ask(p: Principal, rows: dict, number: str, top: dict | None) -> tuple[str | None, Origin, str]:
+    """Which protected contact should be asked, why, and with which origin.
+
+    Either the caller ID shows a contact's number (number = "contact:<name>"), or the call comes from an
+    unknown number and the caller's VOICE matches a protected contact."""
+    claimed = number.split(":", 1)[1] if number.startswith("contact:") else None
+    if claimed:
+        return (claimed if claimed in rows else None), Origin.CONTACT_NUMBER, "caller ID shows this contact"
+    if number == "unknown" and top and top["contact"] in rows:
+        return top["contact"], Origin.UNKNOWN_NUMBER, "voice match on an unknown number"
+    return None, Origin.UNKNOWN_NUMBER, ""
+
+
+def _suggestion(p: Principal, rows: dict, number: str, top: dict | None) -> dict | None:
+    """For a device: the paired phone to ask. The device then runs the handshake itself (only it holds its key)."""
+    nominee, origin, why = _who_to_ask(p, rows, number, top)
+    if nominee is None or p.kind != "device" or not rows[nominee].peer_device_id:
+        return None
+    return {"contact": nominee, "contact_id": rows[nominee].id, "peer_device_id": rows[nominee].peer_device_id,
+            "origin": origin.value, "triggered_by": why}
+
+
 @router.get("/samples")
 def samples() -> list[dict]:
     idx = SAMPLES / "samples.json"
@@ -100,22 +122,12 @@ async def analyze(request: Request, file: UploadFile | None = File(None), sample
 
     top = res["speaker_matches"][0] if res["speaker_matches"] and res["speaker_matches"][0]["match"] else None
     unknown_number = number == "unknown"
-    claimed = number.split(":", 1)[1] if number.startswith("contact:") else None
-    nominee = claimed or (top["contact"] if top else None)
-    origin = Origin.CONTACT_NUMBER if claimed else Origin.UNKNOWN_NUMBER
-
-    # Who should be asked? A real paired phone (the client then runs the handshake itself, because only the
-    # device holds its signing key), or - in the console demo - a simulated phone.
-    suggestion, handshake = None, None
-    if nominee in rows and ((unknown_number and top) or claimed):
-        row = rows[nominee]
-        if row.peer_device_id and p.kind == "device":
-            suggestion = {"contact": nominee, "contact_id": row.id, "peer_device_id": row.peer_device_id, "origin": origin.value,
-                          "triggered_by": "caller ID shows this contact" if claimed else "voice match on an unknown number"}
-        elif simulate_handshake and get_settings().enable_demo and p.kind == "tenant":
-            handshake = demo.run(p.id, row.id, nominee, origin)
-            handshake["triggered_by"] = "caller ID shows this contact" if claimed else "voice match on an unknown number"
-            handshake["simulated"] = True
+    suggestion, handshake = _suggestion(p, rows, number, top), None
+    if suggestion is None and simulate_handshake and get_settings().enable_demo and p.kind == "tenant":
+        nominee, origin, why = _who_to_ask(p, rows, number, top)        # console demo: ask a simulated phone
+        if nominee is not None:
+            handshake = demo.run(p.id, rows[nominee].id, nominee, origin)
+            handshake["triggered_by"], handshake["simulated"] = why, True
     for m in res["speaker_matches"]:
         r = rows.get(m["contact"])
         m["paired"] = bool(r and r.peer_device_id)
@@ -283,7 +295,7 @@ async def stream(ws: WebSocket) -> None:
             await ws.close(code=4401)
             return
         policy = common.load_policy(s, p)
-        prints, _rows = common.load_voiceprints(s, p)
+        prints, rows = common.load_voiceprints(s, p)
     if not ratelimit.limiter().hit(f"{p.kind}:{p.id}", get_settings().rate_per_minute, 60):
         await ws.send_json({"type": "error", "detail": "rate limit exceeded"})
         await ws.close(code=4429)
@@ -358,7 +370,11 @@ async def stream(ws: WebSocket) -> None:
         with db.session() as s:
             common.log_event(s, p, "stream", risk=d["risk"], tier=d["tier"], audio_risk=d["audio_risk"], keywords=sorted(kw),
                              voice_match=top["contact"] if top else None, seconds=round(len(buf) / SAMPLE_RATE, 1))
-        await ws.send_json({"type": "final", "decision": d, "keywords": kw, "speaker_matches": matches, "scored_windows": len(risks)})
+        for m in matches:
+            m["paired"] = bool(rows[m["contact"]].peer_device_id) if m["contact"] in rows else False
+        await ws.send_json({"type": "final", "decision": d, "keywords": kw, "speaker_matches": matches, "scored_windows": len(risks),
+                            "handshake_suggestion": _suggestion(p, rows, cfg["number"], top),
+                            "thresholds": {"medium": policy.medium, "high": policy.high}})
         await ws.close()
     except WebSocketDisconnect:
         return

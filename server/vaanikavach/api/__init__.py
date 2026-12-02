@@ -32,6 +32,9 @@ CSP = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; 
        "script-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 
 
+WEB_TYPES = {".webmanifest": "application/manifest+json", ".js": "text/javascript", ".svg": "image/svg+xml"}
+
+
 def web_dir() -> Path | None:
     """Folder with the built web app, if there is one (VK_WEB_DIR, or ../web/dist next to the server)."""
     for cand in (os.environ.get("VK_WEB_DIR"), PKG.parents[1] / "web" / "dist"):
@@ -93,17 +96,16 @@ def create_app() -> FastAPI:
 
     dist = web_dir()
     if dist is not None:
-        if (dist / "assets").is_dir():
-            app.mount("/assets", StaticFiles(directory=dist / "assets"), name="web-assets")
-
-        @app.get("/{path:path}", include_in_schema=False)
+        @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
         def spa(path: str):
             """Serve the web app; unknown paths fall back to index.html (client-side routing)."""
-            if path.startswith(("v1/", "metrics", "docs", "openapi.json")):
+            if path.startswith(("v1/", "metrics", "docs", "openapi.json", "samples/")):
                 raise HTTPException(404, "not found")
             f = (dist / path).resolve()
             if path and f.is_file() and dist.resolve() in f.parents:
-                return FileResponse(f)
+                # hashed build files are immutable; everything else (service worker, manifest, icons) is revalidated
+                cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+                return FileResponse(f, media_type=WEB_TYPES.get(f.suffix), headers={"Cache-Control": cache})
             return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
     else:
         @app.get("/", include_in_schema=False)

@@ -47,11 +47,20 @@ def test_bundled_samples_over_a_phone_codec(real):
 
 
 def test_clone_is_matched_to_the_enrolled_contact(real):
+    """Measured on the bundled clips (cosine to the clean enrolment, threshold 0.224): clone as recorded 0.52,
+    G.711 0.29, Opus 0.24, GSM 0.21, AMR-NB 0.17. So the voice match fires on some phone codecs and not on
+    others, while the detector flags the clone on all of them. The two layers back each other up."""
     r = real.post("/v1/contacts", headers=H, data={"name": "Rohan", "consent": "true", "sample": "genuine_en_enrol.wav"})
     assert r.status_code == 200 and r.json()["voiceprint_dims"] == 192
-    clone = analyze(real, "clone_en_call.wav", channel="amr_nb", use_asr="false", simulate_handshake="true")
-    assert clone["speaker_matches"][0]["contact"] == "Rohan" and clone["speaker_matches"][0]["match"]
-    assert clone["handshake"]["verdict"] == "not_this_device" and clone["decision"]["risk"] >= 55
+    for channel in ("as_is", "g711a"):
+        clone = analyze(real, "clone_en_call.wav", channel=channel, use_asr="false", simulate_handshake="true")
+        assert clone["speaker_matches"][0]["contact"] == "Rohan" and clone["speaker_matches"][0]["match"], channel
+        assert clone["handshake"]["verdict"] == "not_this_device" and clone["decision"]["tier"] == "high"
+    amr = analyze(real, "clone_en_call.wav", channel="amr_nb", use_asr="false", simulate_handshake="true")
+    assert amr["decision"]["tier"] == "high" and amr["summary"]["audio_risk"] >= 70          # caught by the detector
+    assert amr["handshake"] is None or amr["speaker_matches"][0]["match"]                    # no match -> nobody is asked
+    same_person = analyze(real, "genuine_en_call.wav", channel="amr_nb", use_asr="false")
+    assert same_person["speaker_matches"][0]["match"] and same_person["summary"]["audio_risk"] < 40
     other = analyze(real, "genuine_hi.wav", use_asr="false")
     assert not other["speaker_matches"][0]["match"]
 

@@ -1,0 +1,591 @@
+{
+ "protocol": 2,
+ "max_age_s": 120.0,
+ "now_ms": 1800000000000,
+ "keys": {
+  "asha": "9m4qp2jXd5F+8hTkWc6IpfnN7VJarbBeHJtmAkgWOX4=",
+  "maa": "JEaPjECvM6plYe4oRD0APLFy42jtuZXzIQIVvSP1C8c=",
+  "eve": "XRmuuZUV31BiQFGREtSxYGz281UErp6Fr9djKPUYWNs="
+ },
+ "safety_number": "746 746",
+ "judge": [
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"1a45398ce8667570aaad981dc5474239\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "pvFuafjXlPYnfpWQ/5tDiYCUplHZv5H+Uh2JampTNroptnWQeMB71MmJ28mlc9V5BjtIuTLceWykM+hZDuMwDg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"1a45398ce8667570aaad981dc5474239\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "LHWy2XkgIUhUZyyYtz754oend2YlxFTGcXdgAefVTqncdLU96TR1g0E1wnAccE9g1AAn32fZO1W3H3y9IQ2uDA=="
+   },
+   "verdict": "denied",
+   "reason": "the contact's number is shown as calling, but their phone is idle"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"479e6d5aef84b216969818d974102e0f\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "a/OYEsqbQ8kx7nK378+pZ+7d4Dr06AzdubS7V5IG2hXZIdg5cKlICdEPB1nYh5wufZjAEBXH/0lCO0ocDcNACw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"479e6d5aef84b216969818d974102e0f\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "w5z0UHWaKNczYiOLSMEYw7jVWtYSjWpECLZQZhr5O0lQMGlFpcZM+C8kwW7R+bCxZNlC+u/4JDUMOuqh6r/7Bg=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"3a58d8badfcb57dfa96661bec9e5710e\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "oCA7pZ3MT5sb6BqLotTLk4KEDGSPnGvrHdQVxE4yu6IWA3xqFui5tDfG9jaRQHJzFtTFLEghBbMFTXE4P7ptDw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"3a58d8badfcb57dfa96661bec9e5710e\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "7NiF4GSZj1PeEIkcqpbfc8WuN5i9EsQtBXAiZAwTrDx/igrakFscDuwTqyZdCwiOt5Q7P3EPZRN1xAO2bOyWDg=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"bdb3ab6258023367f1cb2cfdcc6aeeeb\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "5LIA1KjMPviYtuWEmjPlqtJJDlApIY+TQZeSIH8UxU9NSo6VpezSwT/knp5SOUFcSSA/l8wxNz6Jaj3Sd/H9Bg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"bdb3ab6258023367f1cb2cfdcc6aeeeb\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "K1OOYDIrtAjsEx4i+z7yC/jwGySHRlQ1AlYtSd3fga3U5mEO2AkjfpsEs3Unqpsofh3Cpdn/vLhNRYk14SmQBw=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact's phone is on a call with this phone"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"faa8150dfd7d41f10a3a780f5006a2fd\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "gRsjwP9wJwLoQvriEvwdJTi63EUtV27zf+W7eDFx43EXBaQReeuUvXgDA8HnOrAp91c2NYQtOQ1fdlK5VIdiCA=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"faa8150dfd7d41f10a3a780f5006a2fd\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "dYFPyOB1a+D4CQcX0MMsc7qrnmd+9TGzE5jdzfnFh6arUzmHIDVAzi8unktJaWijvNdGRMcd2DYWJ/X6C24XAQ=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"e6075a4b4ea1ae422790126e551f52d6\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "eoNrolBoBZOe7yJTeDjKVWagQPxhf+/T6gbJIhFxWLrOzRdWOgU2QTDKDLWAdZcaNhRFYQ7YLEKNkgJbUYBnCA=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"e6075a4b4ea1ae422790126e551f52d6\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "wn+RXw3+ZN9whSQcIth1rDNfgtiXlKm17GR4eiNxzXBlvarwocq7vo4oP41Y9cFkTM1+ooxzcXr55X0bQAzcBQ=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"f001b5105355b5d76d07c850ed18b657\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "dg5F6joqrbNvsnz+yYM3nmMt5Ogp9eWs3EoO3om5e/p2muIavDcChtnyL2xTVsgcj0jpLJgE6b7vEhbZQ0FgBg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_other\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"f001b5105355b5d76d07c850ed18b657\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "Zpr98TqWskraxfISbAuu5x/5gdjg8S6+i72mIKyJseUpCHUwaACQ57XKaqBeDek8h3+Iq8FF9CrPJ4dPELCyDA=="
+   },
+   "verdict": "inconclusive",
+   "reason": "the contact's phone cannot confirm the call and the contact did not answer"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"8bd8bb3607c06838b1edffab0ba92134\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "5gUj6Z64+xpQeuY1E+/htM7+z5QPIM36NUgYku7srl3RkQ13UMill9ztWKK9ICdvKRcJSdXtAt2jc54xvyMXBg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_other\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"8bd8bb3607c06838b1edffab0ba92134\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "UX/Dlgfxw+J5Usd+zL993fbvK71HOAWtQbn5kqx/FK5m+HTqr1+5n4zkwxbYRkZ5iLkKttHIduTvBN4e5RKRDg=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"99f15b2428343c8ee158ba5c2040b0af\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "eJ+eiV1CjXjL53DPP81ngWgCEbh4VWcNZIsnJIXI+9Q2Td3Xt2ayBxKil0iWt7VdUeElwMgDbME8R0EYjTAACQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_other\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"99f15b2428343c8ee158ba5c2040b0af\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "kd+Cwrr9+iloGJKBzs2FBbpiLBCrBfqKo+ieDzAmaTi1j5hRr19IxXGXZHZ0ivG+bjFOoPYM3u6D+JxB2CzYBw=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"deebdf38b5483778383fa71b8586082b\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "wleYgLpiE7mvh+4+b7AKm0GcZi5qOk2Ju3FZSR+FWuTitAYphSoBoK3bpIfll/WLqP4qJ3Yiyb2D/T80QjdYAg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"unavailable\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"deebdf38b5483778383fa71b8586082b\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "FPtVmIzBKr+eAvWZgclZpUZ/zFSaUUxH6Sb/hA7u5sEFqo/qg6AZbhHJb7tlLgqvConzszZ3Pvmeca0VraHxCw=="
+   },
+   "verdict": "inconclusive",
+   "reason": "the contact's phone cannot confirm the call and the contact did not answer"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"ebf3980643f80dc323c333db71b49908\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "hiD8M0URkJh8bTFNhJIUqITfEkWl2t89I15qCuR5KY66L8qtrLMeDiaPiduOS8MeCWgtbNQXUuOS4IUblLqOAw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"unavailable\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"ebf3980643f80dc323c333db71b49908\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "1vLFEus4RoZTS9H25/Te2Jq8Zf68qR23/tG/XNIpwvqS/Xw47kGEuDSZsjaloRE5u4q3ShaXGzBvkxKehAtlAg=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"e370aa1f1eba60edb1eb2cb17048d12f\",\"origin\":\"contact_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "cUdtZzhkvYaguMwdPQD9BimlniRQurqT1qNyHlOOEK13jWD6MOz5VLPBItSWYOh4De2kL9V536trnkYHuq2KCg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"unavailable\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"e370aa1f1eba60edb1eb2cb17048d12f\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "tiNYU27y0Kf1HXwgAuWaTrUtWoPnn08twoPHWpft/qx3loDjYT3rAXZgiSOZdJQb2Dj+Sj//YHflakb0ZDbsAA=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"1cb0295f1ce07ea99bf1af9d9d69c036\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "UMs1Sam0dBpPFsH5wyIChABHLdjVhPcPfmy/ahlhJUWcaXrNwYHqQfJpkRMwe6gSA/YcgH0RvoUrt7juO2w/AQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"1cb0295f1ce07ea99bf1af9d9d69c036\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "GfRYKV94n9AZLJqhCg+oWbcKVdZQvijHN7OGEUxzsxfbf5+X83L+v3Qm2ZySfs5mUfOwogdv1Tnup99QvcegBw=="
+   },
+   "verdict": "not_this_device",
+   "reason": "the contact's own phone is switched on and idle, and the contact has not confirmed: treat the caller as unverified"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"83b6009c9fb80fab5290854a5194e39c\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "xvkha8VZ8xcLmGDBulhck8R+t1BU4v0uorFTiv13fK10nGDokNXXuQyb5AesvBH4ujJhy1UmqXGnUoDxqR3wDA=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"83b6009c9fb80fab5290854a5194e39c\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "9G4hluvn40vUdgnBvbjVog+zaMs4+5NFqvKppzAiWxTTPlpD6zDst2hp/kDywBlH7rkSR1UGV0v2rPiuJGfQDg=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"faa2c067306c7ac45d9b4e20844715cf\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "sTuLwDAJ6PC6Xx2mXi3Y8dI5SRB+VzCdQufXmkcYxdJck8CyFQj8eD2ibfQB4zcSHaSO0mXBu2vOMcnvfSv5BA=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"faa2c067306c7ac45d9b4e20844715cf\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "5TANuGOpZ2OICaez/I4gHIFu3awk52Ybyj8c0oYusCLNEPMvrUU5HGLakmL/6aE5QuRc9ecOk2F61xfTyg9dAA=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"b034f5aed2a643d169d95771d51b12f5\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "q/9gRKsIwkVVk/SdK/y+5V4K5Kg3Cm4wRch+houTcLmhpGKRhDbwPWjWagpyYfvA997XMlrjPXKLqHxmuKXJBQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"b034f5aed2a643d169d95771d51b12f5\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "koiasVyLWN4KmSJbBvMiQUroNCXbEMxBhxwLu2sJ3PbANss0ZPG/9f7JjgD+9fzcdqNd6S+8AQG+2Dbblax2CQ=="
+   },
+   "verdict": "inconclusive",
+   "reason": "the contact has not answered the prompt yet"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"bdf591b782d4a2971ab86b39a59ce196\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "qRqkV5CQuFWcJDExK5ALWdaUSccY3NEqvN2HROlTEFYz7RC88JTGDuDAl+ys1BanOCjPkjAJKq1mx5h6EtgnBw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"bdf591b782d4a2971ab86b39a59ce196\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "sRCArsKQyQhM5/ul7tn6j+6PSn2KgtxStxRrf6y/49iWi4w4eOAqnw+5vKpPq2agyt0IKxsp6ajaZ1VFFxXRDQ=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"c26d8a7818c564409f17bcb13034fb13\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "jZM8zbHIWXiJ1uIJ6DhS2ExG3DkQRwMuF/IGDk0j7nnKP3DYQ8pLWX7Hmwvb5dn+WYpIRZ4Pos/ffSdHYswIDg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"c26d8a7818c564409f17bcb13034fb13\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "7GVFwc4bJ6WgTWfw9JfmLPxpxouL5rX1yxjE7WZQ9AI5VLVPousFtICs1mrA3YmAfDATA3+pY1Ulpiul3HKtDA=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"f3be950c159ea0ddb4b76c8e80783aba\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "kfBqR8NS1FnB0K0jSmG6hsdwt4MDasHCLwkfAGfbj4j0jUh+EKAwFT7MIkhKLiia47zLvwV51BAWDaQGtRarDQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_other\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"f3be950c159ea0ddb4b76c8e80783aba\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "fReztG0lKGpVTwdYOyKjU+KJA9TZ8bJm/lP9Rjy1DtZoE8S218L1E4DzFDFCa6mCO6TZw7qKiYi+aOWouNCbAg=="
+   },
+   "verdict": "inconclusive",
+   "reason": "the contact has not answered the prompt yet"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"37e36cfdfae0ee4302690a411770ecdd\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "0SEr9YSZ02OBYNmdk0LOJKe+q1rEJ3jSjaqVl01xoOsZA87P1/gQ8B8e76s+DXmGLPnU9CpSBDwkZoSeH7WDDg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_other\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"37e36cfdfae0ee4302690a411770ecdd\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "2j5cZgGb7RGoSCcToEPbvvZAgSQU+AduhsqAnoiHrueg9kH2AvXWuTK7jyzBxTS6a31osDv+E1OyMGcHqzLYDA=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"99eeb7a25be34362793eabd89fc92f32\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "6hWLnHYQvzj4G1R9TjQ+eEcaRvCpP3m2LwsMSvx1CKeVRB+VPQ1EXq8IBrAgO9bHX0G27fv4cu68X6ijHEjHDQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_other\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"99eeb7a25be34362793eabd89fc92f32\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "ITd+9VFD0h8MJJrTch0o+mG1TbmroOE7ggSXqp2MHKCJ9hZJ4ujjSaTV2IxMGysu086YJ9K6bGb1qp7Np4hVBg=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"0eaf1d7f4ba4a11878ba3eaf1a7649e1\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "nizRGKNSC/A7qpWY7tkG5d9TAFvMC/qIFQO6UYnal9GaPLee/36upyKyn4qU446sxMQlE/ARo+QIVsDcAKTjBQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"unavailable\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"0eaf1d7f4ba4a11878ba3eaf1a7649e1\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "z4iBhvlpY0M/OdSrSreXp++QFIyiJXDfpqhnrGKAQsTdKCBAGcAdha/O0tUONe/najEbQJ5iDvV2ylwmlwgqCw=="
+   },
+   "verdict": "inconclusive",
+   "reason": "the contact has not answered the prompt yet"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"840903540890b9f206082bcf295ad8c9\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "HCsM0CRULYbU9rMJMajf1bUjv8tQiFSy63cGlAJzI/onKcZcz9Ct0wD5Fgo4+nhh6FSB/jXVCT9qyj1Vo8UKBg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"unavailable\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"840903540890b9f206082bcf295ad8c9\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "YduyTmYP6VQn9Kz09IbSBub95crEbNsHIFeKinvn6tO8wBx5tkLnWc08h6jWmZhek61M3TZxzcgtOFrGW3bsDw=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"a2d1551a052ebc1703e3327555f17038\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "uV48XkINIZ4XB7nKNWl9H654fxU9jy7G2Y8oZUR6DKtubKughDG9Nsgz9PwKMQ6ba6BQLU88fi1DpbNCFZCeAA=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"unavailable\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"a2d1551a052ebc1703e3327555f17038\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "+Qnm9Zl5+JK8QHQcIx1UYo4RDO/pZcR3r9/qDzpVZS3UlGHVABG5I/AF9e8zS+An7MuTpVPZy2wl3PC/KgFqBg=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"f5ff62b0e1bf3c6b610fda8b568a06d6\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "uRT1MB/X1mazA9m8PWy2P7eXzsf5UQKOC9kj4lmgc6Bb8MzXFR6nC6HlLdWeKVdI7EbJX+KIamtYd3tSmyQABQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"f5ff62b0e1bf3c6b610fda8b568a06d6\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "A3q29QFLHBEgZhfkR98YoEqFdpPiQcZRJLZh44j5qLsb5N6Ri7IFj/cRXuiVZOtCaPBmBqL9s21MAzBi5XMiDg=="
+   },
+   "verdict": "inconclusive",
+   "reason": "the contact has not answered yet whether they sent this voice note"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"e51904d76cd00570fc1979f10a4fbe9e\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "mIy81cRZnnmgRFkmAWdOpmFB0zAPLGV5/fb+zy980LKegHtHtZ/thbB0jcxNbdKg4laLLHx+ELU/UwEhI6EEDQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"e51904d76cd00570fc1979f10a4fbe9e\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "n7I59lkvJsnuAPEkSMqMkbahflVKqoZZl+C/LNjeOogzoPJhpEIPn6BmDsPcWjDSLiXK+oyr2RWc7cEMfjrlAQ=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"6cf53a2d2f96d915daff0917cf0dd5b3\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "HMiKv22MShI/ONPK5jYuNe+DIORuY0C+W7NfRVN9BI2xSFymztapYNtp90q9McP7NCAyj4QiyGZ051QY0fdQBA=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"6cf53a2d2f96d915daff0917cf0dd5b3\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "kjjwI+NXqShWNK0kzFsN5udG4XkU6HUygTmmp8BKVzTtr1BCocPKUK1XccWiuCJbWv2XaEos2GED3pxAYLIzDw=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"3ffdd330712a63bb3132b6e5e082a783\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "BL0Nb2629/fF7OCgk4indSjoR3mH3sm3Fz639VuqZSO996E41V37+m2qEJzPqYBTZIoH7QtuM0VMseaffuJTDQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"3ffdd330712a63bb3132b6e5e082a783\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "ZVX9jXfodVVGjPwWl/N10TdAd8+G1uFgIybctcnLg41SPMnvvwujYmV61YJ9geNRGEftjjJSNJRIhSs/NTNVBA=="
+   },
+   "verdict": "inconclusive",
+   "reason": "the contact has not answered yet whether they sent this voice note"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"0dfefb65128a02d2bc9fee8dc21417a2\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "SPNByyy8+4CNtN88fXoiZoAIXXwpqxjGW7PMiA7i3P5RUPL2Z2R5rvAuL/iKruj60l7nFtx0FFRnbWRRdpEHBg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"0dfefb65128a02d2bc9fee8dc21417a2\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "tuv3hCd5rdBxvgv693lSizOIpUP3kYwdOLn6EbJDikuQ+4ZFVIgiGwdkbok5C6HSdopePdI+g1RbNnWZL237CA=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"fb8533d14e44c2d455c6f1d652fb3e90\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "di1XzwxcbtRRSVTJ0NEX30TalVTjE4xff/jvhXBF9eeSSSGQlsIPp+b0eaK6edV2m05ahC+9uE8L1pqSSk+MCw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"fb8533d14e44c2d455c6f1d652fb3e90\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "C/S9G+fxY2X1X9K3uCrMKxco0l7W7dha0Sl1NbWf8r6iKkBQT0fBXbK2vHbynjPFZ68LKuQSaGVq4NCLSykNDQ=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"c365adbf75dd1eb11ac10e8a8f407b07\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "DLLoTuvKdA36i+d/DNl45jyAa+7vtQuflumamdvLrBjQKwIXjIxqGWBgBcdh8GMwPoNSIC28BAyfG6uPdCefAw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_other\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"c365adbf75dd1eb11ac10e8a8f407b07\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "3276Y+q5JEs2Z7+OIt7twnrkL4vu/9esdmKi1fE/nkVazRrYeiqFIz0T6OAKUPWEc+w/Ujct/aM8qbDJqV6YBQ=="
+   },
+   "verdict": "inconclusive",
+   "reason": "the contact has not answered yet whether they sent this voice note"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"208ee54c00cec19ddaa8534d41170979\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "rtvgd9ylDTD5HXhFN8+TV58rLebekhrr70EGGRtpXIRu1wlpfW4J1S0adZBg/4sdUr0hcVlFjoSPKWtj/NWUCA=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_other\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"208ee54c00cec19ddaa8534d41170979\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "tUz3uQs4iKIEafypy5Nxj3sSybyTC1bIX7do1QbYVmZy4WExic2J+VC7hI9Rw0id9f9DyS1XKTJyiL01jTiDBw=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"56e80006f1919330febbdfa1a87c08d9\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "p7Rx4pnwD0YJ5SxebDeWcP719d2K9/RWEXT/uMkbxJQTr6J4bJN/Af0lWMc5W5Rwkz8taxfkG3dkgrnjAwfhCg=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_other\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"56e80006f1919330febbdfa1a87c08d9\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "10J71w0nzo3uss1vi5/6zCoHYkm04us6MwgaAq1WKrOFb8qoMMJB4MQ098P9z4KGzEbNrdF0BmZgrgFL6Z98CA=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"50bfac843a6b0d4b880afdfbbc0a31bf\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "lUJ+HlqubauqJzv7ZahwmLeUzVApi3bXIFnOnSzjzvTcZvCGW11xij74xKZ2Rbcs4VcYfo707OPlYaAyDnonAw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"unavailable\",\"from\":\"dev-maa\",\"human\":\"none\",\"kind\":\"attestation\",\"nonce\":\"50bfac843a6b0d4b880afdfbbc0a31bf\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "eqEwlX/3nORbQUtzaROH7V7UFxmfu/QMqUPZTBYSIjM1XY4iR/7A0O6CGjJPb73ZtEOhrCrWLXNhmRTX+2CjAA=="
+   },
+   "verdict": "inconclusive",
+   "reason": "the contact has not answered yet whether they sent this voice note"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"10ab32bab795aee0ca8793bb59e38d93\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "EE4e67bojlMM0kLAj1+xmeKaPL0C57dOnjlhFxX+P9K81QcFuTWbIp2XgOiLUwz2Nzb0K4h0JThQrs4u5V7rCQ=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"unavailable\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"10ab32bab795aee0ca8793bb59e38d93\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "UfWn+cpe8b4kmgE7BrC8GvNuqYcHgFSJRNqEeJgj4xgRWUGa84W/eILyToS4o+3mdtvVFzvht2B9vxgE2D8fDw=="
+   },
+   "verdict": "confirmed",
+   "reason": "the contact tapped: it is me"
+  },
+  {
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"a089ca92c65f97f6a18051dc535f82a5\",\"origin\":\"voice_note\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "cJYoLnhAmZAQ8t2f3Qn4pbrmaGApIXNtUl4ulb9yftLfYM41/Ah2aN9Z7ft+slolU2MIDNWiaHWkWizVgs9AAw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"unavailable\",\"from\":\"dev-maa\",\"human\":\"not_me\",\"kind\":\"attestation\",\"nonce\":\"a089ca92c65f97f6a18051dc535f82a5\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "aVAiLA0glAGuurN8xJZJk2WmBjKFcMzXI/YbMPRuKdJq84REFTc61X86bkzDOazGh8dmNs84QkAPEdUoWPWADg=="
+   },
+   "verdict": "denied",
+   "reason": "the contact tapped: this is not me"
+  }
+ ],
+ "signed": [
+  {
+   "name": "genuine",
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"7e672948223eb7ed0edd4308c0c8d149\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "fjEuY1fpYe26tBnxrG5HP35Zo741b/h12FK+6kN5LpwUfhR6KgWYSbBweR8uvqqHSQgX/uEtR4wVwg2NrOJNBw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"7e672948223eb7ed0edd4308c0c8d149\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "oxpGZii3NuSmGEoeinK8ykqCS5Lq51ulTqcEYHe4LUktA69RsybEgnkFosnFH8eQcdyjUz88+U99uK6lfDVbBw=="
+   },
+   "pinned_key": "JEaPjECvM6plYe4oRD0APLFy42jtuZXzIQIVvSP1C8c=",
+   "at_ms": 1800000001000,
+   "verdict": "confirmed"
+  },
+  {
+   "name": "signed by another key",
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"7e672948223eb7ed0edd4308c0c8d149\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "fjEuY1fpYe26tBnxrG5HP35Zo741b/h12FK+6kN5LpwUfhR6KgWYSbBweR8uvqqHSQgX/uEtR4wVwg2NrOJNBw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"7e672948223eb7ed0edd4308c0c8d149\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "BeJINr8PgO9tRmNQAqPTOf94A3pTV4rUU8yTkajYYg41Q7Ysf884Iw30jtRN7hscNaNAEOS82jnoEJzXoBUdCA=="
+   },
+   "pinned_key": "JEaPjECvM6plYe4oRD0APLFy42jtuZXzIQIVvSP1C8c=",
+   "at_ms": 1800000001000,
+   "verdict": "invalid"
+  },
+  {
+   "name": "edited after signing",
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"7e672948223eb7ed0edd4308c0c8d149\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "fjEuY1fpYe26tBnxrG5HP35Zo741b/h12FK+6kN5LpwUfhR6KgWYSbBweR8uvqqHSQgX/uEtR4wVwg2NrOJNBw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"in_call_with_you\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"7e672948223eb7ed0edd4308c0c8d149\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "oxpGZii3NuSmGEoeinK8ykqCS5Lq51ulTqcEYHe4LUktA69RsybEgnkFosnFH8eQcdyjUz88+U99uK6lfDVbBw=="
+   },
+   "pinned_key": "JEaPjECvM6plYe4oRD0APLFy42jtuZXzIQIVvSP1C8c=",
+   "at_ms": 1800000001000,
+   "verdict": "invalid"
+  },
+  {
+   "name": "answer to another question",
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"7e672948223eb7ed0edd4308c0c8d149\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "fjEuY1fpYe26tBnxrG5HP35Zo741b/h12FK+6kN5LpwUfhR6KgWYSbBweR8uvqqHSQgX/uEtR4wVwg2NrOJNBw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"f79adfa629395d154f82e655e8f617df\",\"to\":\"dev-asha\",\"ts\":1800000000500,\"v\":2}",
+    "signature": "3RHOyLrWl2GzFfYCdK3BfWZrzKqw7gN07BnNq/py+omXZ+mgbUlTRsXvjAwFeYXrdzCrjmpioCUixKP5vBn9Ag=="
+   },
+   "pinned_key": "JEaPjECvM6plYe4oRD0APLFy42jtuZXzIQIVvSP1C8c=",
+   "at_ms": 1800000001000,
+   "verdict": "invalid"
+  },
+  {
+   "name": "stale",
+   "query": {
+    "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"7e672948223eb7ed0edd4308c0c8d149\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+    "signature": "fjEuY1fpYe26tBnxrG5HP35Zo741b/h12FK+6kN5LpwUfhR6KgWYSbBweR8uvqqHSQgX/uEtR4wVwg2NrOJNBw=="
+   },
+   "reply": {
+    "payload": "{\"device_state\":\"idle\",\"from\":\"dev-maa\",\"human\":\"its_me\",\"kind\":\"attestation\",\"nonce\":\"7e672948223eb7ed0edd4308c0c8d149\",\"to\":\"dev-asha\",\"ts\":1799999400000,\"v\":2}",
+    "signature": "O6F8eP5EuaKIWz77ZgPV3kaFmMwluU1acLb0pdLDZQIKY+MKB+ff0hpte+T5o/kt+BrMqTA8EywBLUhQp78NAQ=="
+   },
+   "pinned_key": "JEaPjECvM6plYe4oRD0APLFy42jtuZXzIQIVvSP1C8c=",
+   "at_ms": 1800000001000,
+   "verdict": "invalid"
+  }
+ ],
+ "malformed": [
+  {
+   "name": "not json",
+   "kind": "query",
+   "payload": "{"
+  },
+  {
+   "name": "wrong version",
+   "kind": "query",
+   "payload": "{\"from\": \"dev-asha\", \"kind\": \"query\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"origin\": \"unknown_number\", \"to\": \"dev-maa\", \"ts\": 1800000000000, \"v\": 1}"
+  },
+  {
+   "name": "wrong kind",
+   "kind": "query",
+   "payload": "{\"device_state\": \"idle\", \"from\": \"dev-maa\", \"human\": \"its_me\", \"kind\": \"attestation\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"to\": \"dev-asha\", \"ts\": 1800000000500, \"v\": 2}"
+  },
+  {
+   "name": "extra field",
+   "kind": "query",
+   "payload": "{\"from\": \"dev-asha\", \"kind\": \"query\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"origin\": \"unknown_number\", \"to\": \"dev-maa\", \"ts\": 1800000000000, \"v\": 2, \"x\": 1}"
+  },
+  {
+   "name": "missing field",
+   "kind": "query",
+   "payload": "{\"from\": \"dev-asha\", \"kind\": \"query\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"to\": \"dev-maa\", \"ts\": 1800000000000, \"v\": 2}"
+  },
+  {
+   "name": "float ts",
+   "kind": "query",
+   "payload": "{\"from\": \"dev-asha\", \"kind\": \"query\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"origin\": \"unknown_number\", \"to\": \"dev-maa\", \"ts\": 1.5, \"v\": 2}"
+  },
+  {
+   "name": "string ts",
+   "kind": "query",
+   "payload": "{\"from\": \"dev-asha\", \"kind\": \"query\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"origin\": \"unknown_number\", \"to\": \"dev-maa\", \"ts\": \"1\", \"v\": 2}"
+  },
+  {
+   "name": "empty nonce",
+   "kind": "query",
+   "payload": "{\"from\": \"dev-asha\", \"kind\": \"query\", \"nonce\": \"\", \"origin\": \"unknown_number\", \"to\": \"dev-maa\", \"ts\": 1800000000000, \"v\": 2}"
+  },
+  {
+   "name": "long id",
+   "kind": "query",
+   "payload": "{\"from\": \"dev-asha\", \"kind\": \"query\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"origin\": \"unknown_number\", \"to\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"ts\": 1800000000000, \"v\": 2}"
+  },
+  {
+   "name": "unknown origin",
+   "kind": "query",
+   "payload": "{\"from\": \"dev-asha\", \"kind\": \"query\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"origin\": \"sms\", \"to\": \"dev-maa\", \"ts\": 1800000000000, \"v\": 2}"
+  },
+  {
+   "name": "unknown human",
+   "kind": "attestation",
+   "payload": "{\"device_state\": \"idle\", \"from\": \"dev-maa\", \"human\": \"maybe\", \"kind\": \"attestation\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"to\": \"dev-asha\", \"ts\": 1800000000500, \"v\": 2}"
+  },
+  {
+   "name": "offline is not sendable",
+   "kind": "attestation",
+   "payload": "{\"device_state\": \"offline\", \"from\": \"dev-maa\", \"human\": \"its_me\", \"kind\": \"attestation\", \"nonce\": \"7e672948223eb7ed0edd4308c0c8d149\", \"to\": \"dev-asha\", \"ts\": 1800000000500, \"v\": 2}"
+  },
+  {
+   "name": "array",
+   "kind": "query",
+   "payload": "[1,2]"
+  }
+ ],
+ "no_reply": {
+  "query": {
+   "payload": "{\"from\":\"dev-asha\",\"kind\":\"query\",\"nonce\":\"ba3c137eb592d49d2266a9080d009e4f\",\"origin\":\"unknown_number\",\"to\":\"dev-maa\",\"ts\":1800000000000,\"v\":2}",
+   "signature": "1iUTEOuvdZ8IkgdkO4AqTXy0KG4iHhCTCT9g+w215qYlbq08y+1e5X/uVyxXDh/E39iO//f50nkhlXLe8ljWBQ=="
+  },
+  "verdict": "inconclusive"
+ }
+}

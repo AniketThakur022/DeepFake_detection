@@ -102,8 +102,8 @@ def test_handshake_relay_by_polling(client):
     assert client.post("/v1/handshake/answer", headers=tok_m, json=a3.to_json()).status_code == 409
     # both sides have a feature-only event trail
     kinds_a = [e["kind"] for e in client.get("/v1/events", headers=tok_a).json()]
-    assert kinds_a.count("handshake_result") == 2 and "handshake_asked" in kinds_a
-    assert [e["answer"] for e in client.get("/v1/events", headers=tok_m).json()] == ["not_me", "none"]
+    assert kinds_a.count("handshake_result") == 1 and "handshake_asked" in kinds_a     # one line per final answer
+    assert [e["answer"] for e in client.get("/v1/events", headers=tok_m).json()] == ["not_me"]
 
 
 def test_handshake_relay_live(client):
@@ -271,3 +271,18 @@ def test_delete_my_data_erases_everything(client):
         assert count(db.Contact) == 0 and count(db.PolicyRow) == 0
         assert count(db.Event, db.Event.owner_id == asha.device_id) == 0
     assert client.get("/v1/pairings", headers=tok_m).json() == [] and client.get("/v1/contacts", headers=tok_m).json() == []
+
+
+def test_live_stream_suggests_the_paired_phone(client):
+    from test_server_analysis import _stream
+
+    asha, tok_a, maa, tok_m = two_paired(client)
+    cid = client.get("/v1/contacts", headers=tok_a).json()[0]["id"]
+    client.post("/v1/contacts", headers=tok_a, files=upload(speechlike(140, 4.0, seed=1)), data={"name": "Maa", "consent": "true", "contact_id": cid})
+    ev = _stream(client, {"type": "auth", "token": tok_a["Authorization"].split()[1]}, seconds=5.0, start={"use_asr": False})
+    final = ev[-1]
+    assert final["type"] == "final" and final["speaker_matches"][0]["match"] and final["speaker_matches"][0]["paired"]
+    assert final["handshake_suggestion"]["peer_device_id"] == maa.device_id and final["handshake_suggestion"]["origin"] == "unknown_number"
+    assert final["thresholds"] == {"medium": 40.0, "high": 70.0}
+    ev = _stream(client, {"type": "auth", "token": tok_a["Authorization"].split()[1]}, seconds=5.0, start={"use_asr": False, "number": "known"})
+    assert ev[-1]["handshake_suggestion"] is None

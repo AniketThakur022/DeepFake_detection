@@ -30,7 +30,9 @@ def _bus(request_or_ws):
 
 
 def _client_ip(request: Request) -> str:
-    return (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?"))
+    """The caller's address. Behind a reverse proxy, run uvicorn with --proxy-headers and --forwarded-allow-ips set
+    to the proxy, so that this is the real client and not the proxy; a client-supplied header is never read here."""
+    return request.client.host if request.client else "?"
 
 
 # ------------------------------------------------------------------------------------------ registration
@@ -245,9 +247,10 @@ async def handshake_answer(msg: Signed, request: Request, p: Principal = Depends
     s.commit()
     common.HANDSHAKES.labels(verdict.value).inc()
     await _bus(request).publish(row.from_device, {"type": "handshake.answer", "payload": msg.payload, "signature": msg.signature})
-    common.log_event(s, p, "handshake_answered", origin=row.origin, answer=r["human"], asked_by_device=row.from_device)
-    asker = Principal("device", row.from_device, "", "device")
-    common.log_event(s, asker, "handshake_result", origin=row.origin, handshake=verdict.value, contact_device=p.id)
+    if r["human"] != "none":                 # the phone's automatic "question received" reply is not worth a history line
+        common.log_event(s, p, "handshake_answered", origin=row.origin, answer=r["human"], asked_by_device=row.from_device)
+        asker = Principal("device", row.from_device, "", "device")
+        common.log_event(s, asker, "handshake_result", origin=row.origin, handshake=verdict.value, contact_device=p.id)
     return {"nonce": r["nonce"], "relayed": True, "server_verdict": verdict.value, "reason": reason}
 
 

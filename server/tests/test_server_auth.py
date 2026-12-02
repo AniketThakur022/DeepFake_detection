@@ -139,3 +139,24 @@ def test_production_refuses_weak_configuration(monkeypatch):
     monkeypatch.setenv("VK_DATABASE_URL", "postgresql+psycopg://u:p@db/vk")
     monkeypatch.setenv("VK_CORS_ORIGINS", "https://app.example.org")
     assert Settings().validate() == []
+
+
+def test_web_app_is_served(make_client, tmp_path):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>app</title>")
+    (dist / "assets" / "app-abc.js").write_text("console.log(1)")
+    (dist / "sw.js").write_text("// sw")
+    (dist / "manifest.webmanifest").write_text("{}")
+    (tmp_path / "secret.txt").write_text("no")
+    c = make_client(VK_WEB_DIR=str(dist))
+    assert "<title>app</title>" in c.get("/").text and c.get("/").headers["cache-control"] == "no-cache"
+    assert c.get("/some/client/route").text == c.get("/").text                      # client-side routes fall back to the app
+    assert c.head("/").status_code == 200
+    r = c.get("/assets/app-abc.js")
+    assert r.headers["content-type"].startswith("text/javascript") and "immutable" in r.headers["cache-control"]
+    assert c.get("/sw.js").headers["cache-control"] == "no-cache"
+    assert c.get("/manifest.webmanifest").headers["content-type"].startswith("application/manifest+json")
+    assert "no" not in c.get("/../secret.txt").text and "no" != c.get("/%2e%2e/secret.txt").text   # no path traversal
+    assert c.get("/v1/nope").status_code == 404 and c.get("/v1/health").json()["status"] == "ok"
+    assert "script-src 'self'" in c.get("/").headers["content-security-policy"]
