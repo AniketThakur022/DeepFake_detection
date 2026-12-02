@@ -1,4 +1,5 @@
-// VaaniKavach gRPC interface (prototype).
+// VaaniKavach gRPC interface.
+// Every call must carry an API key in the "x-api-key" metadata entry.
 // Regenerate the Python stubs with:
 //   python -m grpc_tools.protoc -I proto --python_out=vaanikavach/grpc_gen --grpc_python_out=vaanikavach/grpc_gen proto/vaanikavach.proto
 syntax = "proto3";
@@ -16,9 +17,9 @@ message AnalyzeRequest {
   bytes audio = 1;        // any container ffmpeg / libsndfile can decode
   string channel = 2;     // "as_is" or a codec to simulate first, e.g. "amr_nb"
   string number = 3;      // "unknown" (default) or "known"
-  string mode = 4;        // "consumer" (default) or "enterprise"
+  string mode = 4;        // "consumer" or "enterprise"; empty = the key's stored policy
   bool use_asr = 5;       // run keyword spotting
-  float medium = 6;       // tier thresholds; 0 = default (40 / 70)
+  float medium = 6;       // tier thresholds; 0 = the key's stored policy
   float high = 7;
 }
 

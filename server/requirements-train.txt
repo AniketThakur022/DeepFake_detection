@@ -6,7 +6,6 @@ piper-tts==1.8.0
 kokoro==0.9.4
 misaki[en]==0.9.4
 onnx==1.23.2
-onnxruntime==1.32.0
 pytest==9.2.0
 grpcio-tools==1.86.0
 # System packages: ffmpeg (with libgsm, libopus, libspeex), sox + libsox-fmt-all (AMR-NB), espeak-ng (Kokoro Hindi)

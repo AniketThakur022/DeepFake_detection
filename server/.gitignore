@@ -6,5 +6,7 @@ data/
 *.wav
 *.flac
 !tests/assets/*.wav
-!vaanikavach/web/samples/*.wav
+!vaanikavach/assets/samples/*.wav
 runs/
+*.db
+.env

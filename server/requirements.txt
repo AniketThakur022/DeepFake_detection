@@ -1,4 +1,4 @@
-# Runtime (API server + detector). Versions are the ones the prototype was built and tested with (Python 3.12).
+# Runtime (API server + detector). Versions are the ones the project was built and tested with (Python 3.12).
 # CPU-only PyTorch: pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
 torch==2.15.0
 torchaudio==2.11.1
@@ -22,3 +22,8 @@ pydantic==2.14.4
 grpcio==1.86.0
 protobuf==7.36.2
 httpx==0.29.0
+sqlalchemy==2.1.9
+psycopg[binary]==3.3.9
+redis==8.2.0
+prometheus-client==0.26.0
+onnxruntime==1.32.0

@@ -1,6 +1,6 @@
-"""Build the small set of demo clips bundled with the web UI.
+"""Build the small set of demo clips bundled with the server.
 
-Sources and licences (also written to web/samples/README.md):
+Sources and licences (also written to vaanikavach/assets/samples/README.md):
   * ASVspoof 2019 LA eval (ODC-By; speech from VCTK, CC BY 4.0): one speaker's
     genuine utterances and spoofed (cloned / converted) utterances of the SAME
     speaker - used for the "enrol a contact, then receive a clone" demo.
@@ -29,7 +29,7 @@ from vaanikavach.audio import _resample, load_audio
 from vaanikavach.config import DATA_DIR, SAMPLE_RATE
 from vaanikavach.telephony import rms_normalise
 
-OUT = Path(__file__).resolve().parents[1] / "vaanikavach" / "web" / "samples"
+OUT = Path(__file__).resolve().parents[1] / "vaanikavach" / "assets" / "samples"
 SCRIPTS = {
     "hi": "मम्मी, मैं बोल रहा हूँ। मेरा एक्सीडेंट हो गया है, मैं अस्पताल में हूँ। मुझे तुरंत पचास हज़ार रुपये भेजो। यह मेरे दोस्त का नंबर है, किसी को मत बताना।",
     "mr": "आई, मी बोलतोय. माझा अपघात झाला आहे, मी रुग्णालयात आहे. मला ताबडतोब पन्नास हजार रुपये पाठव. हा माझ्या मित्राचा नंबर आहे, कोणाला सांगू नको.",

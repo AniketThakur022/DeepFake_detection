@@ -3,7 +3,7 @@
 
 **Problem statement:** SIH26104, "AI-Powered Real-Time Detection and Prevention of Voice Cloning Impersonation Attacks" (AICTE Cyber Security Cell). **Team:** Ground Truth (INC-0124).
 
-**How to read this document.** Every external fact has a source link and was opened during the research (30 November 2026); the full evidence, with a verification code per figure, is in [`reports/VaaniKavach voice clone defence research.md`](../reports/VaaniKavach%20voice%20clone%20defence%20research.md). Statements marked *(inferred)* are our reasoning from those sources. Numbers marked *(measured)* come from our own prototype and can be reproduced with the scripts in [`prototype/`](../prototype/README.md). The measured numbers describe a small prototype on bootstrap data. They are not production accuracy.
+**How to read this document.** Every external fact has a source link and was opened during the research (30 November 2026); the full evidence, with a verification code per figure, is in [`reports/VaaniKavach voice clone defence research.md`](../reports/VaaniKavach%20voice%20clone%20defence%20research.md). Statements marked *(inferred)* are our reasoning from those sources. Numbers marked *(measured)* come from our own prototype and can be reproduced with the scripts in [`server/`](../server/README.md). The measured numbers describe a small prototype on bootstrap data. They are not production accuracy.
 
 ## 1. The solution in one paragraph
 
@@ -61,7 +61,7 @@ We checked five candidate ideas against papers, patents and products worldwide (
 
 Image forensics uses "compress it again and see what changes". We tested the audio version: each 2-second window is pushed once more through a low-bit-rate AMR-NB codec, and the detector sees both versions. We found no published work that uses this difference as an explicit detection feature; the nearest paper (PCL-NET, October 2026) trains the difference away ([arXiv 2610.07216](https://arxiv.org/abs/2610.07216)).
 
-**Result *(measured)*: not shown to help.** A detector that sees only the difference between the two versions reaches 13.1% EER on the pooled test windows (chance is 50%), so the re-compression difference does carry information. But adding it to the normal detector changed the pooled test EER from 6.95% to 6.88%, a gain of 0.10 percentage points with a 95% bootstrap interval of −0.31 to +0.51: no significant improvement. Simply concatenating the two embeddings made things worse (−0.87 points). It helped on the unseen-language test (12.3% → 8.9% clean) and not elsewhere. We report it as an open experiment, not as a working feature. (2,473 training and 2,950 test windows; `prototype/models/eval_report.md`, section 7.)
+**Result *(measured)*: not shown to help.** A detector that sees only the difference between the two versions reaches 13.1% EER on the pooled test windows (chance is 50%), so the re-compression difference does carry information. But adding it to the normal detector changed the pooled test EER from 6.95% to 6.88%, a gain of 0.10 percentage points with a 95% bootstrap interval of −0.31 to +0.51: no significant improvement. Simply concatenating the two embeddings made things worse (−0.87 points). It helped on the unseen-language test (12.3% → 8.9% clean) and not elsewhere. We report it as an open experiment, not as a working feature. (2,473 training and 2,950 test windows; `server/models/eval_report.md`, section 7.)
 
 ### 4.3 Measured evidence on Indian languages over phone codecs
 
@@ -132,7 +132,7 @@ The clones that fool the detector are mostly the ones that sound most like the r
 
 ## 8. The working prototype
 
-Everything below runs today on a CPU ([`prototype/`](../prototype/README.md)); 45 automated tests pass.
+Everything below runs today on a CPU ([`server/`](../server/README.md)); 45 automated tests pass.
 
 | Piece | Status |
 |---|---|
@@ -167,7 +167,7 @@ What the numbers say, including the unflattering parts:
 - **A modern English TTS voice slipped through the audio detector** in our own demo (risk 13/100 over GSM). The context layer still raised it to medium with "Do not share an OTP", because the caller asked for an OTP urgently.
 - **On-device cost:** the int8-quantised spectral branch is 140 MB and takes 150 ms per window on one core of a server CPU (58 ms on four), with 1.2% of decisions changed against full precision. No phone has been measured.
 
-Full tables, per language, gender and codec: [`prototype/models/eval_report.md`](../prototype/models/eval_report.md).
+Full tables, per language, gender and codec: [`server/models/eval_report.md`](../server/models/eval_report.md).
 
 ## 9. What comes next
 
